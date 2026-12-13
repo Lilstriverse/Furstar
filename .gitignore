@@ -1,0 +1,67 @@
+# Dependencies and build output
+node_modules
+dist/
+out/
+release/
+coverage/
+.turbo/
+.vite/
+*.tsbuildinfo
+.eslintcache
+
+# OS and editor noise
+.DS_Store
+*.swp
+
+# Logs
+logs/
+*.log
+*.log.*
+
+# Local environment and secrets
+.env
+.env.*
+*.local
+*.private
+
+# Private vaults and worktrees (never commit real user data)
+FurstarVault/
+FurstarTestVault/
+FurstarWorktrees/
+
+# SQLite databases and transient WAL files
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite3-wal
+*.sqlite3-shm
+*.db-journal
+
+# Vault content: originals are read-only and never committed
+media/originals/
+**/media/originals/
+media/derived/
+**/media/derived/
+media/artwork/
+**/media/artwork/
+audio/imported/
+**/audio/imported/
+backups/
+**/backups/
+exports/
+**/exports/
+
+# Design references and exports stay local (never real commissions)
+design/references/
+design/exported/
+
+# Test images remain local; only the placeholder is tracked
+test-fixtures/images/*
+!test-fixtures/images/.gitkeep
+
+# Never commit unpacked app bundles or signing material
+*.app/
+*.dmg
+*.pkg
+*.provisionprofile
+*.p12

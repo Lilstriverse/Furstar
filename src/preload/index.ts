@@ -1,0 +1,85 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { FurstarApi } from '../shared/contracts/api'
+import { CONTRACT_VERSION } from '../shared/contracts/constants'
+import { ERROR_CODES, ERROR_MESSAGES_ZH, type ApiResult } from '../shared/contracts/errors'
+import type { IpcChannel, IpcRequest, IpcResponse } from '../shared/contracts/ipc'
+
+async function invoke<K extends IpcChannel>(
+  channel: K,
+  request?: IpcRequest<K>
+): Promise<ApiResult<IpcResponse<K>>> {
+  try {
+    return (await ipcRenderer.invoke(channel, request)) as ApiResult<IpcResponse<K>>
+  } catch {
+    // 主进程崩溃或通道未注册时的兜底；正常业务错误由主进程返回失败信封。
+    return {
+      ok: false,
+      error: { code: ERROR_CODES.internal, message: ERROR_MESSAGES_ZH.INTERNAL }
+    }
+  }
+}
+
+const api: FurstarApi = {
+  contractVersion: CONTRACT_VERSION,
+  app: {
+    info: () => invoke('app.info'),
+    quit: () => invoke('app.quit')
+  },
+  vault: {
+    status: () => invoke('vault.status'),
+    pickDirectory: (input) => invoke('vault.pickDirectory', input),
+    open: (input) => invoke('vault.open', input),
+    create: (input) => invoke('vault.create', input)
+  },
+  media: {
+    pickImage: (input) => invoke('media.pickImage', input),
+    importImage: (input) => invoke('media.import', input),
+    url: (mediaId, variant = 'display') =>
+      mediaId ? `furstar-media://asset/${encodeURIComponent(mediaId)}/${variant}` : null
+  },
+  realm: {
+    list: () => invoke('realm.list')
+  },
+  scene: {
+    list: () => invoke('scene.list'),
+    get: (input) => invoke('scene.get', input),
+    getMarkers: (input) => invoke('scene.getMarkers', input)
+  },
+  place: {
+    tree: (input) => invoke('place.tree', input),
+    get: (input) => invoke('place.get', input),
+    create: (input) => invoke('place.create', input),
+    update: (input) => invoke('place.update', input)
+  },
+  character: {
+    list: (input) => invoke('character.list', input),
+    get: (input) => invoke('character.get', input),
+    create: (input) => invoke('character.create', input),
+    update: (input) => invoke('character.update', input),
+    softDelete: (input) => invoke('character.softDelete', input),
+    setPlacement: (input) => invoke('character.setPlacement', input),
+    getQuotes: (input) => invoke('character.getQuotes', input)
+  },
+  status: {
+    list: () => invoke('status.list'),
+    setCurrent: (input) => invoke('status.setCurrent', input)
+  },
+  search: {
+    query: (input) => invoke('search.query', input),
+    rebuildIndex: () => invoke('search.rebuildIndex')
+  },
+  settings: {
+    get: () => invoke('settings.get'),
+    updateProfile: (input) => invoke('settings.updateProfile', input),
+    updateDisplay: (input) => invoke('settings.updateDisplay', input),
+    updateMusic: (input) => invoke('settings.updateMusic', input)
+  },
+  backup: {
+    create: (input) => invoke('backup.create', input),
+    list: () => invoke('backup.list'),
+    restorePreview: (input) => invoke('backup.restorePreview', input),
+    restore: (input) => invoke('backup.restore', input)
+  }
+}
+
+contextBridge.exposeInMainWorld('furstar', api)

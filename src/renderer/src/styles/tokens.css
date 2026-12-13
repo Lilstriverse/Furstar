@@ -1,0 +1,41 @@
+:root {
+  color-scheme: dark;
+
+  --deep-space: #05070d;
+  --panel: #0d111b;
+  --panel-raised: rgba(15, 20, 33, 0.97);
+  --panel-glass: rgba(13, 17, 27, 0.82);
+  --panel-quiet: rgba(255, 255, 255, 0.04);
+
+  --text-primary: #f4f0e8;
+  --text-secondary: #9ba3b4;
+  --text-faint: rgba(155, 163, 180, 0.64);
+
+  --gold: #f0b86e;
+  --nebula: #d55c91;
+  --cool-blue: #80bfef;
+
+  --line: rgba(255, 255, 255, 0.12);
+  --line-soft: rgba(255, 255, 255, 0.07);
+
+  --radius-xl: 24px;
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+
+  --top-bar-height: 56px;
+  --status-bar-height: 26px;
+  --rail-width: 68px;
+  --page-padding: 22px;
+
+  /* 由 AppShell 根据界面亮度写入 */
+  --ui-brightness: 1;
+
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --shadow-panel: 0 24px 60px rgba(0, 0, 0, 0.5);
+  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.35);
+}

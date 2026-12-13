@@ -1,0 +1,421 @@
+/* Wave 2A 星图样式：仅作用于 features/atlas 内部，类名统一使用 fa-/furstar-atlas 前缀。 */
+
+.furstar-atlas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  font-family: var(--font-sans);
+}
+
+.furstar-atlas__canvas,
+.furstar-atlas__canvas > canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.furstar-atlas__canvas--globe {
+  cursor: grab;
+}
+
+.furstar-atlas__canvas--globe > canvas {
+  cursor: inherit;
+}
+
+.furstar-atlas__canvas--globe.is-dragging,
+.furstar-atlas__canvas--globe.is-dragging > canvas {
+  cursor: grabbing;
+}
+
+/* ---------- HUD ---------- */
+
+.furstar-atlas__hud {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.furstar-atlas__hud-left,
+.furstar-atlas__hud-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.furstar-atlas__hud-right {
+  justify-content: flex-end;
+  pointer-events: auto;
+}
+
+.furstar-atlas__chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(6, 9, 16, 0.76);
+  color: var(--text-secondary);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.furstar-atlas__chip--quiet {
+  border-color: var(--line-soft);
+  background: rgba(6, 9, 16, 0.5);
+  color: var(--text-faint);
+}
+
+.fa-button {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(6, 9, 16, 0.78);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.fa-button:hover {
+  color: var(--text-primary);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.fa-button--primary {
+  color: var(--gold);
+  border-color: rgba(240, 184, 110, 0.55);
+  background: rgba(240, 184, 110, 0.12);
+}
+
+.fa-button--primary:hover {
+  color: #ffd9a0;
+  background: rgba(240, 184, 110, 0.2);
+}
+
+.fa-segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(6, 9, 16, 0.78);
+}
+
+.fa-segmented__item {
+  padding: 5px 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-faint);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fa-segmented__item:hover {
+  color: var(--text-primary);
+}
+
+.fa-segmented__item.is-active {
+  background: rgba(240, 184, 110, 0.18);
+  color: var(--gold);
+}
+
+.furstar-atlas__hint {
+  position: absolute;
+  top: 62px;
+  left: 18px;
+  z-index: 20;
+  padding: 6px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: rgba(6, 9, 16, 0.66);
+  color: var(--text-faint);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ---------- 场景未接入 ---------- */
+
+.furstar-atlas__unsupported {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 5;
+  display: grid;
+  gap: 10px;
+  width: min(420px, 72%);
+  padding: 24px 28px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: rgba(13, 17, 27, 0.92);
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.furstar-atlas__unsupported-title {
+  color: var(--text-primary);
+  font-size: 15px;
+}
+
+.furstar-atlas__unsupported-copy {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.furstar-atlas__unsupported .fa-button {
+  justify-self: center;
+  margin-top: 4px;
+}
+
+/* ---------- 太阳系 2D ---------- */
+
+.fa-2d {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  background: radial-gradient(circle at 50% 52%, rgba(18, 30, 54, 0.92), #05070d 68%), #05070d;
+  place-items: center;
+  overflow: hidden;
+}
+
+.fa-2d__map {
+  position: relative;
+  width: min(74vh, 60vw);
+  aspect-ratio: 1;
+}
+
+.fa-2d__orbits {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.fa-2d__orbit {
+  fill: none;
+  stroke: rgba(128, 191, 239, 0.16);
+  stroke-width: 0.22;
+}
+
+.fa-2d__orbit--earth {
+  stroke: rgba(240, 184, 110, 0.42);
+  stroke-dasharray: 1.1 1.4;
+}
+
+.fa-2d__orbit--sun {
+  stroke: rgba(240, 184, 110, 0.32);
+}
+
+.fa-2d__sun {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  transform: translate(-50%, -50%);
+}
+
+.fa-2d__sun-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe8c2, #f0b86e 58%, #b97d31);
+  box-shadow: 0 0 26px rgba(240, 184, 110, 0.6);
+}
+
+.fa-2d__sun-name {
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+
+.fa-2d__body {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  transform: translate(-50%, -50%);
+}
+
+.fa-2d__planet {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.fa-2d__planet:disabled {
+  color: var(--text-faint);
+  cursor: default;
+}
+
+.fa-2d__dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 10px rgba(128, 191, 239, 0.35);
+}
+
+.fa-2d__name {
+  white-space: nowrap;
+}
+
+.fa-2d__badge {
+  position: absolute;
+  top: -8px;
+  right: -12px;
+  display: grid;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(240, 184, 110, 0.92);
+  color: #1a1206;
+  font-size: 10px;
+  font-weight: 600;
+  place-items: center;
+  pointer-events: none;
+}
+
+.fa-2d__enter {
+  justify-self: start;
+  padding: 4px 10px;
+  border: 1px solid rgba(240, 184, 110, 0.45);
+  border-radius: 999px;
+  background: rgba(240, 184, 110, 0.1);
+  color: var(--gold);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.fa-2d__enter:hover {
+  background: rgba(240, 184, 110, 0.2);
+}
+
+.fa-2d__panel {
+  position: absolute;
+  top: 68px;
+  right: 18px;
+  display: grid;
+  gap: 10px;
+  width: 236px;
+}
+
+.fa-2d__card {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(6, 9, 16, 0.8);
+}
+
+.fa-2d__space-head {
+  display: grid;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fa-2d__space-head:disabled {
+  cursor: default;
+}
+
+.fa-2d__space-title {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.fa-2d__space-count {
+  color: var(--gold);
+  font-size: 11px;
+}
+
+.fa-2d__space-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fa-2d__space-character {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.fa-2d__space-character:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+}
+
+.fa-2d__space-character--selected {
+  border-color: rgba(240, 184, 110, 0.55);
+  background: rgba(240, 184, 110, 0.1);
+  color: var(--gold);
+}
+
+.fa-2d__space-status {
+  font-size: 10px;
+}
+
+.fa-2d__space-more {
+  color: var(--text-faint);
+  font-size: 10px;
+}
+
+.fa-2d__hint {
+  margin-top: 2px;
+  color: var(--text-faint);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+@media (max-height: 760px) {
+  .fa-2d__map {
+    width: min(68vh, 54vw);
+  }
+}
