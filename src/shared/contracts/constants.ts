@@ -57,14 +57,19 @@ export const PLACE_DISPLAY_NAME_OVERRIDES: Readonly<Record<string, string>> = {
 export const ANDROMEDA_BLACK_HOLE_DISPLAY_NAME = 'J0040+41'
 
 /**
- * 四维宇宙占位星球。名称可由用户后续改名或增删；
+ * 四维宇宙占位星球默认种子（9 颗）。名称可由用户在四维界面内重命名或增删；
  * 页面必须读取数据/契约，不得在组件里写死这些名称。
  */
 export const FOUR_D_PLACEHOLDER_PLANETS = [
   { code: 'four_d_planet_huimeng', name: '洄梦' },
   { code: 'four_d_planet_jingchao', name: '镜潮' },
   { code: 'four_d_planet_xianting', name: '弦庭' },
-  { code: 'four_d_planet_wuan', name: '无岸' }
+  { code: 'four_d_planet_wuan', name: '无岸' },
+  { code: 'four_d_planet_xingxi', name: '星汐' },
+  { code: 'four_d_planet_wuyin', name: '雾垠' },
+  { code: 'four_d_planet_lanxi', name: '岚隙' },
+  { code: 'four_d_planet_zhuzhou', name: '烛昼' },
+  { code: 'four_d_planet_miguang', name: '弥光' }
 ] as const
 
 export type FourDPlanetSeed = (typeof FOUR_D_PLACEHOLDER_PLANETS)[number]
@@ -118,6 +123,9 @@ export const CANON_STATE_LABELS_ZH: Readonly<Record<CanonState, string>> = {
 
 export const TIME_KIND_VALUES = ['exact', 'approximate', 'unknown'] as const
 export type TimelineTimeKind = (typeof TIME_KIND_VALUES)[number]
+
+export const ARTWORK_MEDIA_ROLE_VALUES = ['primary', 'attachment'] as const
+export type ArtworkMediaRole = (typeof ARTWORK_MEDIA_ROLE_VALUES)[number]
 
 export const MEDIA_STATUS_VALUES = ['active', 'trashed'] as const
 export type MediaStatus = (typeof MEDIA_STATUS_VALUES)[number]
@@ -199,4 +207,4 @@ export const APP_SHELL = {
 
 export const VAULT_FORMAT_VERSION = 1
 
-export const CONTRACT_VERSION = '1.1.0'
+export const CONTRACT_VERSION = '1.4.0'

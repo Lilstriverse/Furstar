@@ -1,14 +1,42 @@
-import { createCharacterInputSchema, updateCharacterInputSchema } from '@shared/contracts'
+import {
+  attachArtworkMediaInputSchema,
+  attachTimelineMediaInputSchema,
+  createArtistInputSchema,
+  createArtworkInputSchema,
+  createCharacterInputSchema,
+  createQuoteInputSchema,
+  createStoryDocumentInputSchema,
+  createTimelineEventInputSchema,
+  detachArtworkMediaInputSchema,
+  detachTimelineMediaInputSchema,
+  reorderInputSchema,
+  updateArtistInputSchema,
+  updateArtworkInputSchema,
+  updateCharacterInputSchema,
+  updateQuoteInputSchema,
+  updateStoryDocumentInputSchema,
+  updateTimelineEventInputSchema
+} from '@shared/contracts'
 import type {
   AppSettings,
   Artist,
   Artwork,
   ArtworkCharacter,
+  ArtworkMedia,
+  AttachArtworkMediaInput,
+  AttachTimelineMediaInput,
   Character,
   CharacterDetail,
   CharacterPlacement,
   CharacterSummary,
+  CreateArtistInput,
+  CreateArtworkInput,
   CreateCharacterInput,
+  CreateQuoteInput,
+  CreateStoryDocumentInput,
+  CreateTimelineEventInput,
+  DetachArtworkMediaInput,
+  DetachTimelineMediaInput,
   Quote,
   Realm,
   Scene,
@@ -16,7 +44,13 @@ import type {
   Status,
   StoryDocument,
   TimelineEvent,
+  TimelineEventMedia,
+  UpdateArtistInput,
+  UpdateArtworkInput,
   UpdateCharacterInput,
+  UpdateQuoteInput,
+  UpdateStoryDocumentInput,
+  UpdateTimelineEventInput,
   UserProfile
 } from '@shared/contracts'
 import { checkPlaceCapacity, countActivePlacementsAt } from '@shared/domain'
@@ -54,6 +88,8 @@ const artworkRecords: Artwork[] = MOCK_ARTWORKS.map((artwork) => ({ ...artwork }
 const artworkCharacterRecords: ArtworkCharacter[] = MOCK_ARTWORK_CHARACTERS.map((link) => ({
   ...link
 }))
+const timelineMediaRecords: TimelineEventMedia[] = []
+const artworkMediaRecords: ArtworkMedia[] = []
 const profileRecord: UserProfile = { ...MOCK_SETTINGS_SNAPSHOT.profile }
 const settingsRecord: AppSettings = { ...MOCK_SETTINGS_SNAPSHOT.settings }
 
@@ -67,20 +103,31 @@ function nowIso(): string {
   return new Date().toISOString()
 }
 
+function activeCharacters(): Character[] {
+  return characterRecords.filter((character) => !character.deletedAt)
+}
+
+function activePlacements(): CharacterPlacement[] {
+  const activeIds = new Set(activeCharacters().map((character) => character.id))
+  return placementRecords.filter((placement) => activeIds.has(placement.characterId))
+}
+
 function currentSnapshot(): ArchiveSnapshot {
   return {
     realms: realmRecords,
     places: placeRecords,
     scenes: sceneRecords,
     statuses: statusRecords,
-    characters: characterRecords,
-    placements: placementRecords,
+    characters: activeCharacters(),
+    placements: activePlacements(),
     quotes: quoteRecords,
     stories: storyRecords,
     timelineEvents: timelineRecords,
+    timelineMedia: timelineMediaRecords,
     artists: artistRecords,
     artworks: artworkRecords,
     artworkCharacters: artworkCharacterRecords,
+    artworkMedia: artworkMediaRecords,
     settings: { profile: profileRecord, settings: settingsRecord }
   }
 }
@@ -95,14 +142,16 @@ function cloneSnapshot(): ArchiveSnapshot {
       visualConfig: { ...scene.visualConfig }
     })),
     statuses: statusRecords.map((status) => ({ ...status })),
-    characters: characterRecords.map((character) => ({ ...character })),
-    placements: placementRecords.map((placement) => ({ ...placement })),
+    characters: activeCharacters().map((character) => ({ ...character })),
+    placements: activePlacements().map((placement) => ({ ...placement })),
     quotes: quoteRecords.map((quote) => ({ ...quote })),
     stories: storyRecords.map((story) => ({ ...story })),
     timelineEvents: timelineRecords.map((event) => ({ ...event })),
+    timelineMedia: timelineMediaRecords.map((media) => ({ ...media })),
     artists: artistRecords.map((artist) => ({ ...artist })),
     artworks: artworkRecords.map((artwork) => ({ ...artwork })),
     artworkCharacters: artworkCharacterRecords.map((link) => ({ ...link })),
+    artworkMedia: artworkMediaRecords.map((media) => ({ ...media })),
     settings: { profile: { ...profileRecord }, settings: { ...settingsRecord } }
   }
 }
@@ -112,7 +161,7 @@ function clampPercent(value: number): number {
 }
 
 function buildCharacterDetail(characterId: string): CharacterDetail | null {
-  const character = characterRecords.find((item) => item.id === characterId)
+  const character = characterRecords.find((item) => item.id === characterId && !item.deletedAt)
   if (!character) return null
 
   return {
@@ -126,6 +175,51 @@ function buildCharacterDetail(characterId: string): CharacterDetail | null {
       .sort((left, right) => left.sortOrder - right.sortOrder)
       .map((quote) => ({ ...quote }))
   }
+}
+
+function nextSort<T>(items: readonly T[], getOrder: (item: T) => number): number {
+  return items.reduce((max, item) => Math.max(max, getOrder(item)), -1) + 1
+}
+
+function reorderRecords<T>(
+  records: T[],
+  orderedIds: string[],
+  isEligible: (record: T) => boolean,
+  getId: (record: T) => string,
+  orderKey: 'sortOrder' | 'sortIndex'
+): void {
+  const eligible = records.filter(isEligible)
+  const existing = new Set(eligible.map(getId))
+  if (new Set(orderedIds).size !== orderedIds.length) {
+    throw new Error('排序列表不能包含重复项。')
+  }
+  for (const id of orderedIds) {
+    if (!existing.has(id)) throw new Error('只能重排同一角色下的条目。')
+  }
+  const ordered = new Set(orderedIds)
+  const finalOrder = [...orderedIds, ...eligible.map(getId).filter((id) => !ordered.has(id))]
+  for (const record of records) {
+    const target = finalOrder.indexOf(getId(record))
+    if (target >= 0) {
+      if (orderKey === 'sortOrder') {
+        ;(record as unknown as { sortOrder: number }).sortOrder = target
+      } else {
+        ;(record as unknown as { sortIndex: number }).sortIndex = target
+      }
+    }
+  }
+}
+
+function findActiveArtwork(artworkId: string): Artwork {
+  const artwork = artworkRecords.find((item) => item.id === artworkId && !item.deletedAt)
+  if (!artwork) throw new Error('没有找到对应的稿件。')
+  return artwork
+}
+
+function findActiveTimelineEvent(eventId: string): TimelineEvent {
+  const event = timelineRecords.find((item) => item.id === eventId && !item.deletedAt)
+  if (!event) throw new Error('没有找到对应的生命线事件。')
+  return event
 }
 
 /**
@@ -237,6 +331,19 @@ export const mockArchiveAdapter: ArchiveAdapter = {
     return buildCharacterDetail(characterId)
   },
 
+  async deleteCharacter(characterId: string): Promise<void> {
+    const character = characterRecords.find((item) => item.id === characterId && !item.deletedAt)
+    if (!character) throw new Error('没有找到对应的角色。')
+    const timestamp = nowIso()
+    character.deletedAt = timestamp
+    character.updatedAt = timestamp
+    for (const placement of placementRecords) {
+      if (placement.characterId === characterId && placement.endedAt === null) {
+        placement.endedAt = timestamp
+      }
+    }
+  },
+
   async setPlacement(input: SetPlacementInput): Promise<CharacterDetail> {
     const realm = realmRecords.find((item) => item.id === input.realmId)
     if (!realm) throw new Error('未找到目标宇宙层，无法移动角色。')
@@ -302,5 +409,294 @@ export const mockArchiveAdapter: ArchiveAdapter = {
     }
     settingsRecord.updatedAt = nowIso()
     return { ...settingsRecord }
+  },
+
+  async createStory(input: CreateStoryDocumentInput): Promise<StoryDocument> {
+    const parsed = createStoryDocumentInputSchema.parse(input)
+    const timestamp = nowIso()
+    const sortOrder =
+      parsed.sortOrder ??
+      nextSort(
+        storyRecords.filter(
+          (story) => story.characterId === parsed.characterId && !story.deletedAt
+        ),
+        (story) => story.sortOrder
+      )
+    const story: StoryDocument = {
+      id: createId(),
+      characterId: parsed.characterId,
+      title: parsed.title,
+      stageLabel: parsed.stageLabel ?? null,
+      contentJson: parsed.contentJson,
+      sortOrder,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      deletedAt: null
+    }
+    storyRecords.push(story)
+    return { ...story }
+  },
+
+  async updateStory(input: UpdateStoryDocumentInput): Promise<StoryDocument> {
+    const parsed = updateStoryDocumentInputSchema.parse(input)
+    const story = storyRecords.find((item) => item.id === parsed.documentId && !item.deletedAt)
+    if (!story) throw new Error('没有找到对应的故事文档。')
+    Object.assign(story, parsed.patch, { updatedAt: nowIso() })
+    return { ...story }
+  },
+
+  async reorderStories(characterId: string, orderedIds: string[]): Promise<StoryDocument[]> {
+    reorderInputSchema.parse({ characterId, orderedIds })
+    reorderRecords(
+      storyRecords,
+      orderedIds,
+      (story) => story.characterId === characterId && !story.deletedAt,
+      (story) => story.id,
+      'sortOrder'
+    )
+    return storyRecords
+      .filter((story) => story.characterId === characterId && !story.deletedAt)
+      .sort((left, right) => left.sortOrder - right.sortOrder)
+      .map((story) => ({ ...story }))
+  },
+
+  async deleteStory(documentId: string): Promise<void> {
+    const story = storyRecords.find((item) => item.id === documentId && !item.deletedAt)
+    if (!story) throw new Error('没有找到对应的故事文档。')
+    story.deletedAt = nowIso()
+    story.updatedAt = story.deletedAt
+  },
+
+  async createTimelineEvent(input: CreateTimelineEventInput): Promise<TimelineEvent> {
+    const parsed = createTimelineEventInputSchema.parse(input)
+    const timestamp = nowIso()
+    const sortIndex =
+      parsed.sortIndex ??
+      nextSort(
+        timelineRecords.filter(
+          (event) => event.characterId === parsed.characterId && !event.deletedAt
+        ),
+        (event) => event.sortIndex
+      )
+    const event: TimelineEvent = {
+      id: createId(),
+      characterId: parsed.characterId,
+      title: parsed.title,
+      description: parsed.description,
+      timeDisplay: parsed.timeDisplay,
+      timeKind: parsed.timeKind,
+      sortIndex,
+      placeId: parsed.placeId ?? null,
+      storyDocumentId: parsed.storyDocumentId ?? null,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      deletedAt: null
+    }
+    timelineRecords.push(event)
+    return { ...event }
+  },
+
+  async updateTimelineEvent(input: UpdateTimelineEventInput): Promise<TimelineEvent> {
+    const parsed = updateTimelineEventInputSchema.parse(input)
+    const event = findActiveTimelineEvent(parsed.eventId)
+    Object.assign(event, parsed.patch, { updatedAt: nowIso() })
+    return { ...event }
+  },
+
+  async reorderTimelineEvents(characterId: string, orderedIds: string[]): Promise<TimelineEvent[]> {
+    reorderInputSchema.parse({ characterId, orderedIds })
+    reorderRecords(
+      timelineRecords,
+      orderedIds,
+      (event) => event.characterId === characterId && !event.deletedAt,
+      (event) => event.id,
+      'sortIndex'
+    )
+    return timelineRecords
+      .filter((event) => event.characterId === characterId && !event.deletedAt)
+      .sort((left, right) => left.sortIndex - right.sortIndex)
+      .map((event) => ({ ...event }))
+  },
+
+  async deleteTimelineEvent(eventId: string): Promise<void> {
+    const event = findActiveTimelineEvent(eventId)
+    event.deletedAt = nowIso()
+    event.updatedAt = event.deletedAt
+  },
+
+  async attachTimelineMedia(input: AttachTimelineMediaInput): Promise<TimelineEventMedia> {
+    const parsed = attachTimelineMediaInputSchema.parse(input)
+    findActiveTimelineEvent(parsed.eventId)
+    const existing = timelineMediaRecords.find(
+      (media) => media.eventId === parsed.eventId && media.mediaId === parsed.mediaId
+    )
+    if (existing) {
+      existing.caption = parsed.caption ?? null
+      existing.sortOrder = parsed.sortOrder
+      return { ...existing }
+    }
+    const record: TimelineEventMedia = {
+      eventId: parsed.eventId,
+      mediaId: parsed.mediaId,
+      caption: parsed.caption ?? null,
+      sortOrder: parsed.sortOrder
+    }
+    timelineMediaRecords.push(record)
+    return { ...record }
+  },
+
+  async detachTimelineMedia(input: DetachTimelineMediaInput): Promise<void> {
+    const parsed = detachTimelineMediaInputSchema.parse(input)
+    const index = timelineMediaRecords.findIndex(
+      (media) => media.eventId === parsed.eventId && media.mediaId === parsed.mediaId
+    )
+    if (index < 0) throw new Error('没有找到对应的媒体关联。')
+    timelineMediaRecords.splice(index, 1)
+  },
+
+  async createArtwork(input: CreateArtworkInput): Promise<Artwork> {
+    const parsed = createArtworkInputSchema.parse(input)
+    const timestamp = nowIso()
+    const artwork: Artwork = {
+      id: createId(),
+      title: parsed.title,
+      artistId: parsed.artistId ?? null,
+      dateDisplay: parsed.dateDisplay,
+      priceMinor: parsed.priceMinor ?? null,
+      currencyCode: parsed.currencyCode ?? null,
+      licenseText: parsed.licenseText ?? null,
+      commissionStatus: parsed.commissionStatus ?? null,
+      notes: parsed.notes ?? null,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      deletedAt: null
+    }
+    artworkRecords.push(artwork)
+    for (const characterId of [...new Set(parsed.characterIds)]) {
+      artworkCharacterRecords.push({ artworkId: artwork.id, characterId })
+    }
+    ;[...new Set(parsed.mediaIds)].forEach((mediaId, index) => {
+      artworkMediaRecords.push({
+        artworkId: artwork.id,
+        mediaId,
+        role: 'attachment',
+        sortOrder: index
+      })
+    })
+    return { ...artwork }
+  },
+
+  async updateArtwork(input: UpdateArtworkInput): Promise<Artwork> {
+    const parsed = updateArtworkInputSchema.parse(input)
+    const artwork = findActiveArtwork(parsed.artworkId)
+    Object.assign(artwork, parsed.patch, { updatedAt: nowIso() })
+    return { ...artwork }
+  },
+
+  async deleteArtwork(artworkId: string): Promise<void> {
+    const artwork = findActiveArtwork(artworkId)
+    artwork.deletedAt = nowIso()
+    artwork.updatedAt = artwork.deletedAt
+  },
+
+  async attachArtworkMedia(input: AttachArtworkMediaInput): Promise<ArtworkMedia> {
+    const parsed = attachArtworkMediaInputSchema.parse(input)
+    findActiveArtwork(parsed.artworkId)
+    const role = parsed.role ?? 'attachment'
+    const existing = artworkMediaRecords.find(
+      (media) => media.artworkId === parsed.artworkId && media.mediaId === parsed.mediaId
+    )
+    if (existing) {
+      existing.role = role
+      existing.sortOrder = parsed.sortOrder
+      return { ...existing }
+    }
+    const record: ArtworkMedia = {
+      artworkId: parsed.artworkId,
+      mediaId: parsed.mediaId,
+      role,
+      sortOrder: parsed.sortOrder
+    }
+    artworkMediaRecords.push(record)
+    return { ...record }
+  },
+
+  async detachArtworkMedia(input: DetachArtworkMediaInput): Promise<void> {
+    const parsed = detachArtworkMediaInputSchema.parse(input)
+    const index = artworkMediaRecords.findIndex(
+      (media) => media.artworkId === parsed.artworkId && media.mediaId === parsed.mediaId
+    )
+    if (index < 0) throw new Error('没有找到对应的媒体关联。')
+    artworkMediaRecords.splice(index, 1)
+  },
+
+  async createArtist(input: CreateArtistInput): Promise<Artist> {
+    const parsed = createArtistInputSchema.parse(input)
+    const timestamp = nowIso()
+    const artist: Artist = {
+      id: createId(),
+      name: parsed.name,
+      contact: parsed.contact ?? null,
+      notes: parsed.notes ?? null,
+      createdAt: timestamp,
+      updatedAt: timestamp
+    }
+    artistRecords.push(artist)
+    return { ...artist }
+  },
+
+  async updateArtist(input: UpdateArtistInput): Promise<Artist> {
+    const parsed = updateArtistInputSchema.parse(input)
+    const artist = artistRecords.find((item) => item.id === parsed.artistId)
+    if (!artist) throw new Error('没有找到对应的画师。')
+    Object.assign(artist, parsed.patch, { updatedAt: nowIso() })
+    return { ...artist }
+  },
+
+  async createQuote(input: CreateQuoteInput): Promise<Quote> {
+    const parsed = createQuoteInputSchema.parse(input)
+    const sortOrder =
+      parsed.sortOrder ??
+      nextSort(
+        quoteRecords.filter((quote) => quote.characterId === parsed.characterId),
+        (quote) => quote.sortOrder
+      )
+    const quote: Quote = {
+      id: createId(),
+      characterId: parsed.characterId,
+      content: parsed.content,
+      sortOrder
+    }
+    quoteRecords.push(quote)
+    return { ...quote }
+  },
+
+  async updateQuote(input: UpdateQuoteInput): Promise<Quote> {
+    const parsed = updateQuoteInputSchema.parse(input)
+    const quote = quoteRecords.find((item) => item.id === parsed.quoteId)
+    if (!quote) throw new Error('没有找到对应的心灵话语。')
+    Object.assign(quote, parsed.patch)
+    return { ...quote }
+  },
+
+  async deleteQuote(quoteId: string): Promise<void> {
+    const index = quoteRecords.findIndex((item) => item.id === quoteId)
+    if (index < 0) throw new Error('没有找到对应的心灵话语。')
+    quoteRecords.splice(index, 1)
+  },
+
+  async reorderQuotes(characterId: string, orderedIds: string[]): Promise<Quote[]> {
+    reorderInputSchema.parse({ characterId, orderedIds })
+    reorderRecords(
+      quoteRecords,
+      orderedIds,
+      (quote) => quote.characterId === characterId,
+      (quote) => quote.id,
+      'sortOrder'
+    )
+    return quoteRecords
+      .filter((quote) => quote.characterId === characterId)
+      .sort((left, right) => left.sortOrder - right.sortOrder)
+      .map((quote) => ({ ...quote }))
   }
 }

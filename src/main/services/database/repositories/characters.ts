@@ -23,15 +23,14 @@ import {
   mapCharacter,
   mapCharacterSummary,
   mapPlacement,
-  mapQuote,
   mapStatus,
   type CharacterRow,
   type CharacterSummaryRow,
   type PlacementRow,
-  type QuoteRow,
   type StatusRow
 } from './mappers'
 import { getPlaceById } from './places'
+import { selectQuotesByCharacter } from './quotes'
 import { getRealmById } from './realms'
 import { removeCharacterSearchDocument, upsertCharacterSearchDocument } from './search'
 import { getDefaultStatus, getRequiredStatus } from './statuses'
@@ -66,10 +65,7 @@ export function getActivePlacement(
 }
 
 function getQuotes(db: DatabaseHandle, characterId: string): Quote[] {
-  const rows = db
-    .prepare('SELECT * FROM quotes WHERE character_id = ? ORDER BY sort_order, created_at')
-    .all(characterId) as unknown as QuoteRow[]
-  return rows.map(mapQuote)
+  return selectQuotesByCharacter(db, characterId)
 }
 
 function getStatus(db: DatabaseHandle, statusId: string): Status | null {

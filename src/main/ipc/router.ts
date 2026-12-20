@@ -3,29 +3,66 @@ import type { AppInfo } from '../../shared/contracts/app'
 import { BACKUP_KIND_VALUES, SCENE_CODE_VALUES } from '../../shared/contracts/constants'
 import type { IpcChannel, IpcResponse } from '../../shared/contracts/ipc'
 import {
+  attachArtworkMediaInputSchema,
+  attachTimelineMediaInputSchema,
+  artworkIdInputSchema,
+  characterIdInputSchema,
+  createArtistInputSchema,
+  createArtworkInputSchema,
   createCharacterInputSchema,
   createPlaceInputSchema,
+  createQuoteInputSchema,
+  createRelationshipInputSchema,
+  createStoryDocumentInputSchema,
+  createTimelineEventInputSchema,
   createVaultInputSchema,
+  detachArtworkMediaInputSchema,
+  detachTimelineMediaInputSchema,
   identifierSchema,
+  listArtworksInputSchema,
   listCharactersInputSchema,
+  listRelationshipsInputSchema,
   mediaImportInputSchema,
   openVaultInputSchema,
   pickDirectoryInputSchema,
   pickImageInputSchema,
+  quoteIdInputSchema,
+  relationshipIdInputSchema,
+  reorderInputSchema,
   sceneMarkersQuerySchema,
   searchQuerySchema,
+  setFullscreenInputSchema,
   setPlacementInputSchema,
+  storyDocumentIdInputSchema,
+  timelineEventIdInputSchema,
+  updateArtistInputSchema,
+  updateArtworkInputSchema,
   updateCharacterInputSchema,
   updateDisplaySettingsInputSchema,
   updateMusicSettingsInputSchema,
   updatePlaceInputSchema,
-  updateProfileInputSchema
+  updateProfileInputSchema,
+  updateQuoteInputSchema,
+  updateRelationshipInputSchema,
+  updateStoryDocumentInputSchema,
+  updateTimelineEventInputSchema
 } from '../../shared/contracts/inputs'
 import type { ApiResult } from '../../shared/contracts/errors'
 import type { PickImageResult } from '../../shared/contracts/media'
 import type { PickDirectoryResult } from '../../shared/contracts/vault'
 import { ServiceError, toFurstarError, validationError } from '../errors'
 import type { BackupService } from '../services/backup/backup-service'
+import { createArtist, listArtists, updateArtist } from '../services/database/repositories/artists'
+import {
+  attachArtworkMedia,
+  createArtwork,
+  detachArtworkMedia,
+  listArtworkMedia,
+  listArtworks,
+  listArtworksByCharacter,
+  softDeleteArtwork,
+  updateArtwork
+} from '../services/database/repositories/artworks'
 import {
   createCharacter,
   getCharacterDetail,
@@ -42,7 +79,20 @@ import {
   listPlaceTree,
   updatePlace
 } from '../services/database/repositories/places'
+import {
+  createQuote,
+  deleteQuote,
+  listQuotesByCharacter,
+  reorderQuotes,
+  updateQuote
+} from '../services/database/repositories/quotes'
 import { listRealms } from '../services/database/repositories/realms'
+import {
+  createRelationship,
+  deleteRelationship,
+  listRelationships,
+  updateRelationship
+} from '../services/database/repositories/relationships'
 import {
   getSceneByCode,
   getSceneMarkers,
@@ -56,6 +106,23 @@ import {
   updateProfile
 } from '../services/database/repositories/settings'
 import { listStatuses } from '../services/database/repositories/statuses'
+import {
+  createStoryDocument,
+  listStoryDocumentsByCharacter,
+  reorderStoryDocuments,
+  softDeleteStoryDocument,
+  updateStoryDocument
+} from '../services/database/repositories/stories'
+import {
+  attachTimelineMedia,
+  createTimelineEvent,
+  detachTimelineMedia,
+  listTimelineEventMedia,
+  listTimelineEventsByCharacter,
+  reorderTimelineEvents,
+  softDeleteTimelineEvent,
+  updateTimelineEvent
+} from '../services/database/repositories/timeline'
 import type { MediaPickerGate } from '../services/media/picker-gate'
 import type { MediaService } from '../services/media/media-service'
 import { assertMediaSourceAllowed, assertVaultAccessAllowed } from '../services/vault/paths'
@@ -69,12 +136,14 @@ export interface IpcRouterDependencies {
   appInfo: () => AppInfo
   pickDirectory: (input: { mode: 'open' | 'create' }) => Promise<PickDirectoryResult>
   pickImage: (input: { purpose?: 'avatar' | 'artwork' | 'timeline' }) => Promise<PickImageResult>
+  setFullscreen: (fullscreen: boolean) => { fullscreen: boolean }
   quit: () => void
 }
 
 export const IMPLEMENTED_CHANNELS = [
   'app.info',
   'app.quit',
+  'app.setFullscreen',
   'vault.open',
   'vault.create',
   'vault.status',
@@ -98,6 +167,39 @@ export const IMPLEMENTED_CHANNELS = [
   'character.getQuotes',
   'status.list',
   'status.setCurrent',
+  'story.listByCharacter',
+  'story.create',
+  'story.update',
+  'story.reorder',
+  'story.softDelete',
+  'timeline.listByCharacter',
+  'timeline.create',
+  'timeline.update',
+  'timeline.reorder',
+  'timeline.attachMedia',
+  'timeline.listMedia',
+  'timeline.detachMedia',
+  'timeline.softDelete',
+  'artwork.list',
+  'artwork.listByCharacter',
+  'artwork.create',
+  'artwork.update',
+  'artwork.attachMedia',
+  'artwork.listMedia',
+  'artwork.detachMedia',
+  'artwork.softDelete',
+  'artist.list',
+  'artist.create',
+  'artist.update',
+  'quote.listByCharacter',
+  'quote.create',
+  'quote.update',
+  'quote.delete',
+  'quote.reorder',
+  'relationship.list',
+  'relationship.create',
+  'relationship.update',
+  'relationship.delete',
   'search.query',
   'search.rebuildIndex',
   'settings.get',
@@ -168,6 +270,10 @@ export class IpcRouter {
       case 'app.quit':
         this.dependencies.quit()
         return undefined
+      case 'app.setFullscreen': {
+        const input = parseInput(setFullscreenInputSchema, payload)
+        return this.dependencies.setFullscreen(input.fullscreen)
+      }
 
       case 'vault.open':
         return vault.open(parseInput(openVaultInputSchema, payload).vaultPath)
@@ -247,6 +353,135 @@ export class IpcRouter {
         const input = parseInput(statusSetCurrentSchema, payload)
         return setCharacterStatus(vault.database, input.characterId, input.statusId)
       }
+
+      case 'story.listByCharacter':
+        return listStoryDocumentsByCharacter(
+          vault.database,
+          parseInput(characterIdInputSchema, payload).characterId
+        )
+      case 'story.create':
+        return createStoryDocument(
+          vault.database,
+          parseInput(createStoryDocumentInputSchema, payload)
+        )
+      case 'story.update':
+        return updateStoryDocument(
+          vault.database,
+          parseInput(updateStoryDocumentInputSchema, payload)
+        )
+      case 'story.reorder':
+        return reorderStoryDocuments(vault.database, parseInput(reorderInputSchema, payload))
+      case 'story.softDelete':
+        return softDeleteStoryDocument(
+          vault.database,
+          parseInput(storyDocumentIdInputSchema, payload).documentId
+        )
+
+      case 'timeline.listByCharacter':
+        return listTimelineEventsByCharacter(
+          vault.database,
+          parseInput(characterIdInputSchema, payload).characterId
+        )
+      case 'timeline.create':
+        return createTimelineEvent(
+          vault.database,
+          parseInput(createTimelineEventInputSchema, payload)
+        )
+      case 'timeline.update':
+        return updateTimelineEvent(
+          vault.database,
+          parseInput(updateTimelineEventInputSchema, payload)
+        )
+      case 'timeline.reorder':
+        return reorderTimelineEvents(vault.database, parseInput(reorderInputSchema, payload))
+      case 'timeline.attachMedia':
+        return attachTimelineMedia(
+          vault.database,
+          parseInput(attachTimelineMediaInputSchema, payload)
+        )
+      case 'timeline.listMedia':
+        return listTimelineEventMedia(
+          vault.database,
+          parseInput(timelineEventIdInputSchema, payload).eventId
+        )
+      case 'timeline.detachMedia':
+        return detachTimelineMedia(
+          vault.database,
+          parseInput(detachTimelineMediaInputSchema, payload)
+        )
+      case 'timeline.softDelete':
+        return softDeleteTimelineEvent(
+          vault.database,
+          parseInput(timelineEventIdInputSchema, payload).eventId
+        )
+
+      case 'artwork.list':
+        return listArtworks(vault.database, parseInput(listArtworksInputSchema, payload))
+      case 'artwork.listByCharacter':
+        return listArtworksByCharacter(
+          vault.database,
+          parseInput(characterIdInputSchema, payload).characterId
+        )
+      case 'artwork.create':
+        return createArtwork(vault.database, parseInput(createArtworkInputSchema, payload))
+      case 'artwork.update':
+        return updateArtwork(vault.database, parseInput(updateArtworkInputSchema, payload))
+      case 'artwork.attachMedia':
+        return attachArtworkMedia(
+          vault.database,
+          parseInput(attachArtworkMediaInputSchema, payload)
+        )
+      case 'artwork.listMedia':
+        return listArtworkMedia(vault.database, parseInput(artworkIdInputSchema, payload).artworkId)
+      case 'artwork.detachMedia':
+        return detachArtworkMedia(
+          vault.database,
+          parseInput(detachArtworkMediaInputSchema, payload)
+        )
+      case 'artwork.softDelete':
+        return softDeleteArtwork(
+          vault.database,
+          parseInput(artworkIdInputSchema, payload).artworkId
+        )
+
+      case 'artist.list':
+        return listArtists(vault.database)
+      case 'artist.create':
+        return createArtist(vault.database, parseInput(createArtistInputSchema, payload))
+      case 'artist.update':
+        return updateArtist(vault.database, parseInput(updateArtistInputSchema, payload))
+
+      case 'quote.listByCharacter':
+        return listQuotesByCharacter(
+          vault.database,
+          parseInput(characterIdInputSchema, payload).characterId
+        )
+      case 'quote.create':
+        return createQuote(vault.database, parseInput(createQuoteInputSchema, payload))
+      case 'quote.update':
+        return updateQuote(vault.database, parseInput(updateQuoteInputSchema, payload))
+      case 'quote.delete':
+        return deleteQuote(vault.database, parseInput(quoteIdInputSchema, payload).quoteId)
+      case 'quote.reorder':
+        return reorderQuotes(vault.database, parseInput(reorderInputSchema, payload))
+
+      case 'relationship.list':
+        return listRelationships(vault.database, parseInput(listRelationshipsInputSchema, payload))
+      case 'relationship.create':
+        return createRelationship(
+          vault.database,
+          parseInput(createRelationshipInputSchema, payload)
+        )
+      case 'relationship.update':
+        return updateRelationship(
+          vault.database,
+          parseInput(updateRelationshipInputSchema, payload)
+        )
+      case 'relationship.delete':
+        return deleteRelationship(
+          vault.database,
+          parseInput(relationshipIdInputSchema, payload).relationshipId
+        )
 
       case 'search.query':
         return searchDocuments(vault.database, parseInput(searchQuerySchema, payload))

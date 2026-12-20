@@ -1,11 +1,12 @@
 import { useMemo } from 'react'
-import { SCENE_CODES, REALM_CODES } from '@shared/contracts'
+import { REALM_CODES, SCENE_CODES } from '@shared/contracts'
 import { getSceneDefinition } from '@shared/domain'
 import { getPlaceDisplayName } from '@renderer/data/archive-view'
 import { useArchiveSnapshot, useCharacterRows } from '@renderer/data/use-archive-data'
 import { useAppUiStore } from '@renderer/ui/app-ui-store'
+import { resolveSceneRealmCode } from '@renderer/ui/scene-display'
 import { AtlasStage } from '@renderer/features/atlas/AtlasStage'
-import type { AtlasMarker, AtlasStageEvents } from './atlas-stage-contract'
+import type { AtlasMarker, AtlasStageEvents, PlacementPick } from './atlas-stage-contract'
 
 export function AtlasPage(): React.JSX.Element {
   const snapshot = useArchiveSnapshot()
@@ -19,10 +20,14 @@ export function AtlasPage(): React.JSX.Element {
   const setAtlasSceneCode = useAppUiStore((state) => state.setAtlasSceneCode)
   const openInspector = useAppUiStore((state) => state.openInspector)
   const pushToast = useAppUiStore((state) => state.pushToast)
+  const placementMode = useAppUiStore((state) => state.placementMode)
+  const openCreateWithTarget = useAppUiStore((state) => state.openCreateWithTarget)
+  const cancelPlacementMode = useAppUiStore((state) => state.cancelPlacementMode)
 
   const scene = getSceneDefinition(atlasSceneCode)
-  const realmCode = realmMode === 'dark' ? REALM_CODES.dark : REALM_CODES.real
-  const realmId = snapshot?.realms.find((realm) => realm.code === realmCode)?.id ?? ''
+  // 四维场景使用自己的独立宇宙层；其余场景再按现实/暗宇宙开关映射。
+  const activeRealmCode = resolveSceneRealmCode(atlasSceneCode, realmMode)
+  const realmId = snapshot?.realms.find((realm) => realm.code === activeRealmCode)?.id ?? ''
 
   const markers = useMemo<AtlasMarker[]>(
     () =>
@@ -62,6 +67,35 @@ export function AtlasPage(): React.JSX.Element {
       },
       onViewModeChange: (mode) => setViewMode(mode),
       onSceneChange: (sceneCode) => setAtlasSceneCode(sceneCode),
+      onPlacementPick: (pick: PlacementPick) => {
+        const realm = snapshot?.realms.find((item) => item.code === activeRealmCode) ?? null
+        if (!realm) {
+          pushToast('未找到落点所属宇宙，无法创建角色。', 'warning')
+          return
+        }
+        const place =
+          snapshot?.places.find(
+            (item) =>
+              !item.deletedAt &&
+              item.code === pick.placeCode &&
+              (activeRealmCode === REALM_CODES.dark || item.realmId === realm.id)
+          ) ??
+          snapshot?.places.find((item) => !item.deletedAt && item.code === pick.placeCode) ??
+          null
+        if (!place) {
+          pushToast(`未找到落点地点「${pick.placeCode}」，请重新选择。`, 'warning')
+          return
+        }
+        openCreateWithTarget({
+          realmId: realm.id,
+          realmCode: activeRealmCode,
+          placeId: place.id,
+          placeCode: place.code,
+          placeName: place.name,
+          coordinate: pick.coordinate,
+          sceneCode: atlasSceneCode
+        })
+      },
       onBackToOverview: () => {
         // A3 只回报“回到总览”，场景状态由外壳统一维护，避免两边各自重置。
         setAtlasSceneCode(
@@ -70,7 +104,17 @@ export function AtlasPage(): React.JSX.Element {
         pushToast('已回到太阳系总览。')
       }
     }),
-    [openInspector, pushToast, setAtlasSceneCode, setViewMode, snapshot, viewMode]
+    [
+      activeRealmCode,
+      atlasSceneCode,
+      openCreateWithTarget,
+      openInspector,
+      pushToast,
+      setAtlasSceneCode,
+      setViewMode,
+      snapshot,
+      viewMode
+    ]
   )
 
   return (
@@ -78,12 +122,26 @@ export function AtlasPage(): React.JSX.Element {
       <AtlasStage
         sceneCode={scene?.code ?? atlasSceneCode}
         realmId={realmId}
-        realmMode={realmMode}
+        realmMode={activeRealmCode}
         viewMode={viewMode}
         selectedCharacterId={selectedCharacterId}
         markers={markers}
         events={events}
+        placementMode={placementMode !== null}
       />
+      {placementMode ? (
+        <div className="atlas-placement-hint" role="status">
+          <span>创造模式：点击星球表面选择落点；按 Esc 取消</span>
+          <button
+            type="button"
+            className="btn btn--sm"
+            onClick={cancelPlacementMode}
+            aria-label="取消选点"
+          >
+            取消选点
+          </button>
+        </div>
+      ) : null}
     </div>
   )
 }

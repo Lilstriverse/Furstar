@@ -477,6 +477,17 @@ a.breadcrumbs__item:hover {
     radial-gradient(circle at 50% 50%, #33406a 0%, #0f1524 66%, #05070d 100%);
 }
 
+.create-preview__orb--four-d {
+  background:
+    radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.62), transparent 44%),
+    radial-gradient(circle at 72% 32%, rgba(240, 184, 110, 0.58), transparent 56%),
+    radial-gradient(circle at 58% 76%, rgba(213, 92, 145, 0.6), transparent 60%),
+    radial-gradient(circle at 50% 50%, #b8d8e8 0%, #4a587c 52%, #101522 100%);
+  box-shadow:
+    inset 0 0 24px rgba(0, 0, 0, 0.45),
+    0 0 46px rgba(240, 184, 110, 0.2);
+}
+
 .create-preview__orb span {
   color: rgba(244, 240, 232, 0.82);
   font-size: 11px;
@@ -915,4 +926,61 @@ a.breadcrumbs__item:hover {
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* ---------- Wave 6：星图选点创建 ---------- */
+
+.atlas-placement-hint {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(6, 9, 16, 0.88);
+  box-shadow: var(--shadow-panel);
+  color: var(--text-primary);
+  font-size: 12px;
+  transform: translateX(-50%);
+}
+
+.create-placement-empty {
+  display: grid;
+  grid-column: 1 / -1;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 28px;
+  text-align: center;
+}
+
+.create-placement-empty__title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.create-placement-empty .create-preview__note {
+  max-width: 420px;
+  margin-top: 0;
+}
+
+.create-advanced {
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.create-advanced summary {
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.create-advanced[open] summary {
+  margin-bottom: 10px;
 }

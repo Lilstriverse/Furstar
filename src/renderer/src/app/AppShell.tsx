@@ -10,6 +10,7 @@ import { LeftRail } from './LeftRail'
 import { RightRail } from './RightRail'
 import { StatusBar } from './StatusBar'
 import { TopBar } from './TopBar'
+import { ImmersiveExit } from './ImmersiveExit'
 
 export function AppShell(): React.JSX.Element {
   const boot = useArchiveStore((state) => state.boot)
@@ -20,6 +21,8 @@ export function AppShell(): React.JSX.Element {
   const hydrateSettings = useAppUiStore((state) => state.hydrateSettings)
   const uiBrightness = useAppUiStore((state) => state.uiBrightness)
   const isCreateOpen = useAppUiStore((state) => state.isCreateOpen)
+  const atlasImmersive = useAppUiStore((state) => state.atlasImmersive)
+  const createTarget = useAppUiStore((state) => state.createTarget)
 
   useEffect(() => {
     void boot()
@@ -31,9 +34,11 @@ export function AppShell(): React.JSX.Element {
   }, [snapshot, hydrateSettings])
 
   useEffect(() => {
-    // 摘要只服务于星图上下文；离开星图时自动收起，避免盖住目录与详情页。
+    // 摘要只服务于星图上下文；离开星图时自动收起，并退出沉浸模式。
     if (!location.pathname.startsWith('/atlas')) {
-      useAppUiStore.getState().closeInspector()
+      const ui = useAppUiStore.getState()
+      ui.closeInspector()
+      if (ui.atlasImmersive) ui.exitAtlasImmersive()
     }
   }, [location.pathname])
 
@@ -47,12 +52,20 @@ export function AppShell(): React.JSX.Element {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return
       const ui = useAppUiStore.getState()
-      if (ui.searchOpen) {
-        ui.closeSearch()
-        return
-      }
       if (ui.isCreateOpen) {
         ui.closeCreate()
+        return
+      }
+      if (ui.placementMode) {
+        ui.cancelPlacementMode()
+        return
+      }
+      if (ui.atlasImmersive) {
+        ui.exitAtlasImmersive()
+        return
+      }
+      if (ui.searchOpen) {
+        ui.closeSearch()
         return
       }
       if (ui.inspectorCharacterId) ui.closeInspector()
@@ -65,12 +78,16 @@ export function AppShell(): React.JSX.Element {
     !snapshot && (status === 'idle' || status === 'checking-vault' || status === 'loading')
 
   return (
-    <div className="app-stage" data-dim={uiBrightness < 100 ? 'true' : 'false'}>
-      <div className="app-shell">
-        <TopBar />
+    <div
+      className={atlasImmersive ? 'app-stage app-stage--immersive' : 'app-stage'}
+      data-dim={uiBrightness < 100 ? 'true' : 'false'}
+      data-atlas-immersive={atlasImmersive ? 'true' : 'false'}
+    >
+      <div className={atlasImmersive ? 'app-shell app-shell--immersive' : 'app-shell'}>
+        <TopBar hidden={atlasImmersive} />
 
         <div className="shell-body">
-          <LeftRail />
+          <LeftRail hidden={atlasImmersive} />
 
           <main className="shell-main">
             {snapshot ? <Outlet /> : null}
@@ -83,15 +100,24 @@ export function AppShell(): React.JSX.Element {
             ) : null}
 
             <CharacterInspector />
-            {isCreateOpen && snapshot ? <CreateCharacterOverlay /> : null}
+            {isCreateOpen && snapshot ? (
+              <CreateCharacterOverlay
+                key={
+                  createTarget
+                    ? `${createTarget.placeId}:${createTarget.sceneCode}:${JSON.stringify(createTarget.coordinate)}`
+                    : 'no-target'
+                }
+              />
+            ) : null}
           </main>
 
-          <RightRail />
+          <RightRail hidden={atlasImmersive} />
         </div>
 
-        <StatusBar />
+        <StatusBar hidden={atlasImmersive} />
       </div>
 
+      <ImmersiveExit />
       {!snapshot ? <VaultGate /> : null}
       <SearchOverlay />
     </div>

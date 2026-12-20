@@ -1,22 +1,16 @@
-import { SCENE_CODES, type SceneCode } from '@shared/contracts'
 import { Link, useLocation } from 'react-router-dom'
 import { findCharacterRow } from '@renderer/data/archive-view'
-import { useCharacterRows } from '@renderer/data/use-archive-data'
+import { useArchiveSnapshot, useCharacterRows } from '@renderer/data/use-archive-data'
 import { useAppUiStore } from '@renderer/ui/app-ui-store'
-import type { AtlasViewMode } from '@renderer/ui/view-mode'
+import {
+  resolveRealmDisplayName,
+  resolveSceneDisplayName,
+  resolveSceneRealmCode
+} from '@renderer/ui/scene-display'
 
 interface Crumb {
   label: string
   to?: string
-}
-
-/** 星图场景的简短面包屑文案；2D 视图始终显示“太阳系 2D”。 */
-function resolveAtlasSceneLabel(sceneCode: SceneCode, viewMode: AtlasViewMode): string {
-  if (sceneCode === SCENE_CODES.realEarth3D) return '地球 3D'
-  if (sceneCode === SCENE_CODES.realSolarSystem2D || viewMode === '2d') return '太阳系 2D'
-  if (sceneCode === SCENE_CODES.fourDOverview2D) return '四维宇宙 2D'
-  if (sceneCode === SCENE_CODES.fourDOverview3D) return '四维宇宙 3D'
-  return '太阳系 3D'
 }
 
 function resolveCrumbs(
@@ -47,12 +41,17 @@ function resolveCrumbs(
   return [{ label: realmLabel }, { label: sceneLabel }]
 }
 
-export function Breadcrumbs(): React.JSX.Element {
+interface BreadcrumbsProps {
+  hidden?: boolean
+}
+
+export function Breadcrumbs({ hidden = false }: BreadcrumbsProps): React.JSX.Element {
   const pathname = useLocation().pathname
   const realmMode = useAppUiStore((state) => state.realmMode)
   const atlasSceneCode = useAppUiStore((state) => state.atlasSceneCode)
   const viewMode = useAppUiStore((state) => state.viewMode)
   const rows = useCharacterRows()
+  const snapshot = useArchiveSnapshot()
 
   const characterId = pathname.startsWith('/characters/')
     ? decodeURIComponent(pathname.slice('/characters/'.length))
@@ -60,13 +59,21 @@ export function Breadcrumbs(): React.JSX.Element {
   const characterName = characterId
     ? (findCharacterRow(rows, characterId)?.character.name ?? null)
     : null
-  const sceneLabel = resolveAtlasSceneLabel(atlasSceneCode, viewMode)
-  const realmLabel = realmMode === 'real' ? '现实宇宙' : '暗宇宙'
+  const activeRealmCode = resolveSceneRealmCode(atlasSceneCode, realmMode)
+  const sceneLabel = resolveSceneDisplayName(
+    atlasSceneCode,
+    viewMode,
+    snapshot?.scenes.find((scene) => scene.code === atlasSceneCode)?.name
+  )
+  const realmLabel = resolveRealmDisplayName(
+    activeRealmCode,
+    snapshot?.realms.find((realm) => realm.code === activeRealmCode)?.name
+  )
 
   const crumbs = resolveCrumbs(pathname, realmLabel, sceneLabel, characterName)
 
   return (
-    <nav className="breadcrumbs" aria-label="面包屑">
+    <nav className="breadcrumbs" aria-label="面包屑" hidden={hidden}>
       {crumbs.map((crumb, index) => {
         const isLast = index === crumbs.length - 1
         return (

@@ -1,4 +1,5 @@
 import type { SoftDeletable, Timestamped } from './common'
+import type { ArtworkMediaRole } from './constants'
 import type { ArtistId, ArtworkId, CharacterId, MediaAssetId } from './ids'
 
 export interface Artist extends Timestamped {
@@ -22,7 +23,7 @@ export interface Artwork extends Timestamped, SoftDeletable {
   notes: string | null
 }
 
-export type ArtworkMediaRole = 'primary' | 'attachment'
+export type { ArtworkMediaRole }
 
 export interface ArtworkMedia {
   artworkId: ArtworkId

@@ -118,6 +118,14 @@ export function CloseIcon({ size }: IconProps): React.JSX.Element {
   )
 }
 
+export function FullscreenIcon({ size }: IconProps): React.JSX.Element {
+  return (
+    <Svg size={size}>
+      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+    </Svg>
+  )
+}
+
 export function ArrowLeftIcon({ size }: IconProps): React.JSX.Element {
   return (
     <Svg size={size}>

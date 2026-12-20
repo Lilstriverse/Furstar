@@ -7,6 +7,7 @@ import { APP_SHELL } from '../shared/contracts/constants'
 import type { NativeModuleCapabilities } from '../shared/contracts/app'
 import icon from '../../resources/icon.png?asset'
 import { pickImageFile, pickVaultDirectory } from './ipc/dialogs'
+import { ServiceError } from './errors'
 import { registerIpcHandlers } from './ipc/register'
 import { IpcRouter } from './ipc/router'
 import { contentSecurityPolicy, isRequestAllowed } from './security/network-policy'
@@ -247,6 +248,14 @@ if (!hasSingleInstanceLock) {
       appInfo: () => buildAppInfo(vaultService, runtime),
       pickDirectory: pickVaultDirectory,
       pickImage: pickImageFile,
+      setFullscreen: (fullscreen: boolean) => {
+        const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+        if (!win) throw new ServiceError('INTERNAL')
+        if (win.isFullScreen() !== fullscreen) {
+          win.setFullScreen(fullscreen)
+        }
+        return { fullscreen }
+      },
       quit: () => app.quit()
     })
     registerIpcHandlers(router)

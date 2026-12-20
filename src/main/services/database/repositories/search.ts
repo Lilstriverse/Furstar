@@ -272,7 +272,7 @@ interface QuoteIndexRow {
   place_id: string | null
 }
 
-function upsertQuoteSearchDocument(db: DatabaseHandle, quoteId: string): void {
+export function upsertQuoteSearchDocument(db: DatabaseHandle, quoteId: string): void {
   const row = db
     .prepare(
       `SELECT q.id, q.character_id, q.content, q.updated_at,
@@ -303,6 +303,10 @@ function upsertQuoteSearchDocument(db: DatabaseHandle, quoteId: string): void {
     body: row.content,
     updatedAt: row.updated_at
   })
+}
+
+export function removeQuoteSearchDocument(db: DatabaseHandle, quoteId: string): void {
+  deleteDocument(db, 'quote', quoteId)
 }
 
 export function rebuildSearchIndex(db: DatabaseHandle): {

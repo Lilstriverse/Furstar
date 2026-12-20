@@ -21,6 +21,21 @@ export interface SolarBodyLayout {
   /** 2D 俯视图上的固定角度（度） */
   angleDeg: number
   entersEarth: boolean
+  /** 材质粗糙度与金属度（视觉参数） */
+  roughness?: number
+  metalness?: number
+  /** 大气边缘光配置 */
+  atmosphere?: {
+    color: string
+    opacity?: number
+    power?: number
+  }
+  /** 行星环配置（相对行星半径的倍数） */
+  ring?: {
+    innerScale: number
+    outerScale: number
+    tilt: number
+  }
 }
 
 export const SOLAR_SYSTEM_ART = {
@@ -30,9 +45,25 @@ export const SOLAR_SYSTEM_ART = {
   maxOrbitRadius: 9.8,
   /** 太阳系空间归一化坐标 [x,y,z] 的放大系数 */
   spaceScale: 9,
-  starCount: 3600,
-  earthStarCount: 2200,
-  orbitRingOpacity: 0.16
+  starCount: 14000,
+  earthStarCount: 10000,
+  orbitRingOpacity: 0.16,
+  /** 火星—木星之间的小行星带视觉粒子预算 */
+  asteroidBelt: {
+    innerRadius: 5.12,
+    outerRadius: 5.78,
+    count: 1200,
+    thickness: 0.16,
+    size: 0.042
+  },
+  /** 海王星外侧的柯伊伯星尘 */
+  kuiperDust: {
+    innerRadius: 10.4,
+    outerRadius: 12.2,
+    count: 540,
+    thickness: 0.5,
+    size: 0.034
+  }
 } as const
 
 export const SOLAR_SYSTEM_CAMERA = {
@@ -66,7 +97,9 @@ export const SOLAR_BODIES: readonly SolarBodyLayout[] = [
     orbitSeconds: 42,
     orbitPhase: 0.4,
     angleDeg: 198,
-    entersEarth: false
+    entersEarth: false,
+    roughness: 0.92,
+    metalness: 0.02
   },
   {
     placeCode: PLACE_CODES.venus,
@@ -78,7 +111,10 @@ export const SOLAR_BODIES: readonly SolarBodyLayout[] = [
     orbitSeconds: 62,
     orbitPhase: 2.1,
     angleDeg: 232,
-    entersEarth: false
+    entersEarth: false,
+    roughness: 0.86,
+    metalness: 0.04,
+    atmosphere: { color: '#f2d39a', opacity: 0.26, power: 2.8 }
   },
   {
     placeCode: PLACE_CODES.earth,
@@ -90,7 +126,10 @@ export const SOLAR_BODIES: readonly SolarBodyLayout[] = [
     orbitSeconds: 88,
     orbitPhase: 3.6,
     angleDeg: 272,
-    entersEarth: true
+    entersEarth: true,
+    roughness: 0.72,
+    metalness: 0.08,
+    atmosphere: { color: '#7fc4ff', opacity: 0.55, power: 2.4 }
   },
   {
     placeCode: PLACE_CODES.mars,
@@ -102,7 +141,9 @@ export const SOLAR_BODIES: readonly SolarBodyLayout[] = [
     orbitSeconds: 116,
     orbitPhase: 5.2,
     angleDeg: 312,
-    entersEarth: false
+    entersEarth: false,
+    roughness: 0.88,
+    metalness: 0.03
   },
   {
     placeCode: PLACE_CODES.jupiter,
@@ -114,7 +155,10 @@ export const SOLAR_BODIES: readonly SolarBodyLayout[] = [
     orbitSeconds: 176,
     orbitPhase: 1.2,
     angleDeg: 348,
-    entersEarth: false
+    entersEarth: false,
+    roughness: 0.82,
+    metalness: 0.02,
+    atmosphere: { color: '#e7c79d', opacity: 0.18, power: 3.0 }
   },
   {
     placeCode: PLACE_CODES.saturn,
@@ -126,7 +170,10 @@ export const SOLAR_BODIES: readonly SolarBodyLayout[] = [
     orbitSeconds: 228,
     orbitPhase: 2.9,
     angleDeg: 24,
-    entersEarth: false
+    entersEarth: false,
+    roughness: 0.86,
+    metalness: 0.02,
+    ring: { innerScale: 1.34, outerScale: 2.12, tilt: 0.32 }
   },
   {
     placeCode: PLACE_CODES.uranus,
@@ -138,7 +185,10 @@ export const SOLAR_BODIES: readonly SolarBodyLayout[] = [
     orbitSeconds: 292,
     orbitPhase: 4.4,
     angleDeg: 66,
-    entersEarth: false
+    entersEarth: false,
+    roughness: 0.78,
+    metalness: 0.03,
+    atmosphere: { color: '#b8e6e9', opacity: 0.22, power: 3.0 }
   },
   {
     placeCode: PLACE_CODES.neptune,
@@ -150,7 +200,10 @@ export const SOLAR_BODIES: readonly SolarBodyLayout[] = [
     orbitSeconds: 352,
     orbitPhase: 5.9,
     angleDeg: 108,
-    entersEarth: false
+    entersEarth: false,
+    roughness: 0.78,
+    metalness: 0.04,
+    atmosphere: { color: '#8fb2f0', opacity: 0.22, power: 3.0 }
   }
 ]
 

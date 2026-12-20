@@ -10,7 +10,11 @@ function railLinkClass({ isActive }: { isActive: boolean }): string {
   return isActive ? 'rail__item rail__item--active' : 'rail__item'
 }
 
-export function RightRail(): React.JSX.Element {
+interface RightRailProps {
+  hidden?: boolean
+}
+
+export function RightRail({ hidden = false }: RightRailProps): React.JSX.Element {
   const navigate = useNavigate()
   const [panel, setPanel] = useState<RailPanel>(null)
 
@@ -29,7 +33,7 @@ export function RightRail(): React.JSX.Element {
   }
 
   return (
-    <nav className="rail rail--right" aria-label="环境工具栏">
+    <nav className="rail rail--right" aria-label="环境工具栏" hidden={hidden}>
       <button
         type="button"
         className="rail__item"

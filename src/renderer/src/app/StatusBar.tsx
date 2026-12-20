@@ -7,7 +7,11 @@ function vaultLabel(vaultPath: string): string {
   return shortVaultLabel(vaultPath)
 }
 
-export function StatusBar(): React.JSX.Element {
+interface StatusBarProps {
+  hidden?: boolean
+}
+
+export function StatusBar({ hidden = false }: StatusBarProps): React.JSX.Element {
   const toast = useAppUiStore((state) => state.toast)
   const dismissToast = useAppUiStore((state) => state.dismissToast)
   const dataSource = useArchiveStore((state) => state.dataSource)
@@ -32,7 +36,7 @@ export function StatusBar(): React.JSX.Element {
   })()
 
   return (
-    <footer className="status-bar">
+    <footer className="status-bar" hidden={hidden}>
       <span
         className={
           toast ? 'status-bar__message status-bar__message--active' : 'status-bar__message'

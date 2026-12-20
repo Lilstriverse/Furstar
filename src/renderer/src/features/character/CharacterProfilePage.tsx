@@ -12,9 +12,7 @@ import {
   collectCharacterArtworks,
   collectCharacterQuotes,
   collectCharacterStories,
-  collectCharacterTimeline,
-  findArtistName,
-  plainTextFromContentJson
+  collectCharacterTimeline
 } from '@renderer/data/archive-view'
 import { useArchiveSnapshot, useCharacterRow } from '@renderer/data/use-archive-data'
 import { useArchiveStore } from '@renderer/data/archive-store'
@@ -22,11 +20,14 @@ import { describeArchiveError } from '@renderer/data/ipc/furstar-client'
 import { useAppUiStore } from '@renderer/ui/app-ui-store'
 import { Avatar } from '@renderer/components/Avatar'
 import { AvatarField } from '@renderer/components/AvatarField'
-import { avatarPalette } from '@renderer/components/avatar-utils'
 import { EmptyState } from '@renderer/components/EmptyState'
 import { StatusPill } from '@renderer/components/StatusPill'
 import { ArrowLeftIcon } from '@renderer/components/icons'
 import type { CharacterRow } from '@renderer/data/archive-view'
+import { StorySection } from './StorySection'
+import { TimelineSection } from './TimelineSection'
+import { ArtworkSection } from './ArtworkSection'
+import { QuoteSection } from './QuoteSection'
 
 interface ProfileLocationState {
   from?: 'atlas' | 'archive' | 'search'
@@ -90,18 +91,20 @@ export function CharacterProfilePage(): React.JSX.Element {
   const row = useCharacterRow(id)
   const snapshot = useArchiveSnapshot()
   const updateCharacter = useArchiveStore((state) => state.updateCharacter)
+  const deleteCharacter = useArchiveStore((state) => state.deleteCharacter)
   const moveCharacter = useArchiveStore((state) => state.moveCharacter)
   const pushToast = useAppUiStore((state) => state.pushToast)
+  const closeInspector = useAppUiStore((state) => state.closeInspector)
 
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<ProfileDraft | null>(null)
   const [error, setError] = useState<{ message: string; code?: string } | null>(null)
   const [saving, setSaving] = useState(false)
-  const [quotesExpanded, setQuotesExpanded] = useState(false)
   const [moveOpen, setMoveOpen] = useState(false)
   const [moveDraft, setMoveDraft] = useState<MoveDraft>(freshMoveDraft)
   const [moveError, setMoveError] = useState<{ message: string; code?: string } | null>(null)
   const [moving, setMoving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   const quotes = useMemo(
     () => (snapshot && id ? collectCharacterQuotes(snapshot, id) : []),
@@ -191,6 +194,31 @@ export function CharacterProfilePage(): React.JSX.Element {
     if (isDirty && !window.confirm('资料还有未保存的修改，确定要离开吗？')) return
     cancelEditing()
     navigate(backTarget)
+  }
+
+  const handleDelete = async (): Promise<void> => {
+    const confirmed = window.confirm(
+      [
+        `确定要删除角色「${row.character.name}」吗？`,
+        '删除后会从星图、角色目录和搜索结果中移除；',
+        '图片和媒体不会被物理删除；',
+        '当前界面暂不支持恢复。'
+      ].join('\n')
+    )
+    if (!confirmed) return
+    setDeleting(true)
+    setError(null)
+    try {
+      await deleteCharacter(row.character.id)
+      closeInspector()
+      pushToast(`「${row.character.name}」已删除。`)
+      navigate('/archive', { replace: true })
+    } catch (deleteError) {
+      const view = describeArchiveError(deleteError)
+      setError({ message: view.message, code: view.code })
+    } finally {
+      setDeleting(false)
+    }
   }
 
   const updateDraft = <Key extends keyof ProfileDraft>(
@@ -349,6 +377,14 @@ export function CharacterProfilePage(): React.JSX.Element {
               </button>
               <button type="button" className="btn btn--sm" onClick={startEditing}>
                 编辑资料
+              </button>
+              <button
+                type="button"
+                className="btn btn--sm btn--danger"
+                onClick={() => void handleDelete()}
+                disabled={deleting || saving}
+              >
+                {deleting ? '删除中…' : '删除角色'}
               </button>
             </>
           )}
@@ -599,146 +635,48 @@ export function CharacterProfilePage(): React.JSX.Element {
           </section>
         ) : null}
 
-        <section className="profile-section" aria-label="稿件">
-          <header className="profile-section__head">
-            <h2 className="profile-section__title">
-              稿件
-              <span className="badge">{artworks.length}</span>
-            </h2>
-            <span className="profile-section__hint">横向条带 · 左右滚动查看更多</span>
-          </header>
-          <div className="strip scroll-x" tabIndex={0} aria-label="稿件条带">
-            {artworks.length === 0 ? (
-              <div className="strip__card strip__card--quiet">
-                <span>还没有与这个角色相关的画面。</span>
-              </div>
-            ) : (
-              artworks.map((artwork) => {
-                const palette = avatarPalette(artwork.title)
-                return (
-                  <article className="strip__card artwork-card" key={artwork.id}>
-                    <div
-                      className="artwork-card__thumb"
-                      style={{
-                        backgroundImage: `linear-gradient(150deg, ${palette.from}, ${palette.to})`
-                      }}
-                      aria-hidden="true"
-                    >
-                      <span>{artwork.title}</span>
-                    </div>
-                    <span className="strip__card-title">{artwork.title}</span>
-                    <span className="strip__card-meta">
-                      {artwork.dateDisplay || '日期未记录'} ·{' '}
-                      {findArtistName(snapshot, artwork.artistId)}
-                    </span>
-                  </article>
-                )
-              })
-            )}
-          </div>
-        </section>
+        <ArtworkSection
+          key={editing ? 'artwork-edit' : 'artwork-read'}
+          characterId={row.character.id}
+          artworks={artworks}
+          editing={editing}
+        />
 
-        <section className="profile-section" aria-label="生命线">
-          <header className="profile-section__head">
-            <h2 className="profile-section__title">
-              生命线
-              <span className="badge">{timeline.length}</span>
-            </h2>
-            <span className="profile-section__hint">横向时间轴 · 左右滚动查看更多</span>
-          </header>
-          <div className="strip scroll-x" tabIndex={0} aria-label="生命线条带">
-            {timeline.length === 0 ? (
-              <div className="strip__card strip__card--quiet">
-                <span>从一个重要时刻开始记录。</span>
-              </div>
-            ) : (
-              timeline.map((event) => (
-                <article className="strip__card timeline-card" key={event.id}>
-                  <span className="timeline-card__dot" aria-hidden="true" />
-                  <span className="strip__card-meta">{event.timeDisplay || '时间未记录'}</span>
-                  <span className="strip__card-title">{event.title}</span>
-                  <span className="strip__card-text">{event.description}</span>
-                </article>
-              ))
-            )}
-          </div>
-        </section>
+        <TimelineSection
+          key={editing ? 'timeline-edit' : 'timeline-read'}
+          characterId={row.character.id}
+          events={timeline}
+          stories={stories}
+          editing={editing}
+        />
 
-        <section className="profile-section" aria-label="故事">
-          <header className="profile-section__head">
-            <h2 className="profile-section__title">
-              故事
-              <span className="badge">{stories.length}</span>
-            </h2>
-            <span className="profile-section__hint">按阶段横向排列 · 左右滚动查看更多</span>
-          </header>
-          <div className="strip scroll-x" tabIndex={0} aria-label="故事条带">
-            {stories.length === 0 ? (
-              <div className="strip__card strip__card--quiet">
-                <span>故事分段会在这里横向排列。</span>
-              </div>
-            ) : (
-              stories.map((story, index) => (
-                <article className="strip__card story-card" key={story.id}>
-                  <span className="story-card__part">Part {index + 1}</span>
-                  <span className="strip__card-title">{story.title}</span>
-                  <span className="strip__card-meta">
-                    {story.stageLabel ?? '未分阶段'} ·{' '}
-                    {plainTextFromContentJson(story.contentJson).length} 字
-                  </span>
-                </article>
-              ))
-            )}
-          </div>
-        </section>
+        <StorySection
+          key={editing ? 'story-edit' : 'story-read'}
+          characterId={row.character.id}
+          stories={stories}
+          editing={editing}
+        />
 
-        <section className="profile-section" aria-label="心灵话语">
-          <header className="profile-section__head">
-            <h2 className="profile-section__title">
-              心灵话语
-              <span className="badge">{quotes.length}</span>
-            </h2>
-            {quotes.length > 1 ? (
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm"
-                aria-expanded={quotesExpanded}
-                onClick={() => setQuotesExpanded((current) => !current)}
-              >
-                {quotesExpanded ? '收起' : `展开全部 ${quotes.length} 条`}
-              </button>
-            ) : null}
-          </header>
-          {quotes.length > 0 ? (
-            <div className="quote-list">
-              {(quotesExpanded ? quotes : quotes.slice(0, 1)).map((quote) => (
-                <blockquote className="quote-item" key={quote.id}>
-                  「{quote.content}」
-                </blockquote>
-              ))}
-            </div>
-          ) : (
-            <div className="strip scroll-x" tabIndex={0} aria-label="心灵话语条带">
-              <div className="strip__card strip__card--quiet">
-                <span>还没有写下想说的话。</span>
-              </div>
-            </div>
-          )}
-        </section>
+        <QuoteSection
+          key={editing ? 'quote-edit' : 'quote-read'}
+          characterId={row.character.id}
+          quotes={quotes}
+          editing={editing}
+        />
 
         <section className="profile-section" aria-label="关系">
           <div className="relationship-entry">
             <div>
               <p className="relationship-entry__title">
-                关系图
-                <span className="badge">后续开放</span>
+                关系
+                <span className="badge">只读入口</span>
               </p>
               <p className="relationship-entry__text">
-                关系数据与入口已预留；第一版不渲染完整关系图，也不会进入空白页。
+                按产品决策，第一版不渲染完整关系图，也不会进入空白页；关系数据与接口保持保留。
               </p>
             </div>
             <button type="button" className="btn btn--sm" disabled>
-              后续开放
+              功能待开放
             </button>
           </div>
         </section>

@@ -23,7 +23,8 @@ const api: FurstarApi = {
   contractVersion: CONTRACT_VERSION,
   app: {
     info: () => invoke('app.info'),
-    quit: () => invoke('app.quit')
+    quit: () => invoke('app.quit'),
+    setFullscreen: (input) => invoke('app.setFullscreen', input)
   },
   vault: {
     status: () => invoke('vault.status'),
@@ -63,6 +64,51 @@ const api: FurstarApi = {
   status: {
     list: () => invoke('status.list'),
     setCurrent: (input) => invoke('status.setCurrent', input)
+  },
+  story: {
+    listByCharacter: (input) => invoke('story.listByCharacter', input),
+    create: (input) => invoke('story.create', input),
+    update: (input) => invoke('story.update', input),
+    reorder: (input) => invoke('story.reorder', input),
+    softDelete: (input) => invoke('story.softDelete', input)
+  },
+  timeline: {
+    listByCharacter: (input) => invoke('timeline.listByCharacter', input),
+    create: (input) => invoke('timeline.create', input),
+    update: (input) => invoke('timeline.update', input),
+    reorder: (input) => invoke('timeline.reorder', input),
+    attachMedia: (input) => invoke('timeline.attachMedia', input),
+    listMedia: (input) => invoke('timeline.listMedia', input),
+    detachMedia: (input) => invoke('timeline.detachMedia', input),
+    softDelete: (input) => invoke('timeline.softDelete', input)
+  },
+  artwork: {
+    list: (input) => invoke('artwork.list', input),
+    listByCharacter: (input) => invoke('artwork.listByCharacter', input),
+    create: (input) => invoke('artwork.create', input),
+    update: (input) => invoke('artwork.update', input),
+    attachMedia: (input) => invoke('artwork.attachMedia', input),
+    listMedia: (input) => invoke('artwork.listMedia', input),
+    detachMedia: (input) => invoke('artwork.detachMedia', input),
+    softDelete: (input) => invoke('artwork.softDelete', input)
+  },
+  artist: {
+    list: () => invoke('artist.list'),
+    create: (input) => invoke('artist.create', input),
+    update: (input) => invoke('artist.update', input)
+  },
+  relationship: {
+    list: (input) => invoke('relationship.list', input),
+    create: (input) => invoke('relationship.create', input),
+    update: (input) => invoke('relationship.update', input),
+    delete: (input) => invoke('relationship.delete', input)
+  },
+  quote: {
+    listByCharacter: (input) => invoke('quote.listByCharacter', input),
+    create: (input) => invoke('quote.create', input),
+    update: (input) => invoke('quote.update', input),
+    delete: (input) => invoke('quote.delete', input),
+    reorder: (input) => invoke('quote.reorder', input)
   },
   search: {
     query: (input) => invoke('search.query', input),

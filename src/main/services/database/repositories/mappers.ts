@@ -1,5 +1,7 @@
+import type { Artist, Artwork, ArtworkMedia } from '../../../../shared/contracts/artwork'
 import type { Character, CharacterSummary } from '../../../../shared/contracts/character'
 import type {
+  ArtworkMediaRole,
   CanonState,
   CoordinateKind,
   MovementScope,
@@ -7,14 +9,18 @@ import type {
   RealmCode,
   RealmMode,
   SceneCode,
-  SceneViewKind
+  SceneViewKind,
+  TimelineTimeKind
 } from '../../../../shared/contracts/constants'
 import type { CharacterPlacement } from '../../../../shared/contracts/placement'
 import type { Place, PlaceNode } from '../../../../shared/contracts/place'
 import type { Quote } from '../../../../shared/contracts/quote'
 import type { Realm } from '../../../../shared/contracts/realm'
+import type { Relationship } from '../../../../shared/contracts/relationship'
 import type { Scene } from '../../../../shared/contracts/scene'
 import type { Status } from '../../../../shared/contracts/status'
+import type { StoryDocument } from '../../../../shared/contracts/story'
+import type { TimelineEvent, TimelineEventMedia } from '../../../../shared/contracts/timeline'
 
 export interface RealmRow {
   id: string
@@ -115,6 +121,82 @@ export interface QuoteRow {
   character_id: string
   content: string
   sort_order: number
+}
+
+export interface StoryDocumentRow {
+  id: string
+  character_id: string
+  title: string
+  stage_label: string | null
+  content_json: string
+  sort_order: number
+  created_at: string
+  updated_at: string
+  deleted_at: string | null
+}
+
+export interface TimelineEventRow {
+  id: string
+  character_id: string
+  title: string
+  description: string
+  time_display: string
+  time_kind: string
+  sort_index: number
+  place_id: string | null
+  story_document_id: string | null
+  created_at: string
+  updated_at: string
+  deleted_at: string | null
+}
+
+export interface TimelineEventMediaRow {
+  event_id: string
+  media_id: string
+  caption: string | null
+  sort_order: number
+}
+
+export interface ArtistRow {
+  id: string
+  name: string
+  contact: string | null
+  notes: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ArtworkRow {
+  id: string
+  title: string
+  artist_id: string | null
+  date_display: string
+  price_minor: number | null
+  currency_code: string | null
+  license_text: string | null
+  commission_status: string | null
+  notes: string | null
+  created_at: string
+  updated_at: string
+  deleted_at: string | null
+}
+
+export interface ArtworkMediaRow {
+  artwork_id: string
+  media_id: string
+  role: string
+  sort_order: number
+}
+
+export interface RelationshipRow {
+  id: string
+  source_character_id: string
+  target_character_id: string
+  label: string
+  note: string | null
+  sort_order: number
+  created_at: string
+  updated_at: string
 }
 
 export interface CharacterSummaryRow extends CharacterRow {
@@ -285,6 +367,96 @@ export function mapQuote(row: QuoteRow): Quote {
     characterId: row.character_id,
     content: row.content,
     sortOrder: row.sort_order
+  }
+}
+
+export function mapStoryDocument(row: StoryDocumentRow): StoryDocument {
+  return {
+    id: row.id,
+    characterId: row.character_id,
+    title: row.title,
+    stageLabel: row.stage_label,
+    contentJson: row.content_json,
+    sortOrder: row.sort_order,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at
+  }
+}
+
+export function mapTimelineEvent(row: TimelineEventRow): TimelineEvent {
+  return {
+    id: row.id,
+    characterId: row.character_id,
+    title: row.title,
+    description: row.description,
+    timeDisplay: row.time_display,
+    timeKind: row.time_kind as TimelineTimeKind,
+    sortIndex: row.sort_index,
+    placeId: row.place_id,
+    storyDocumentId: row.story_document_id,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at
+  }
+}
+
+export function mapTimelineEventMedia(row: TimelineEventMediaRow): TimelineEventMedia {
+  return {
+    eventId: row.event_id,
+    mediaId: row.media_id,
+    caption: row.caption,
+    sortOrder: row.sort_order
+  }
+}
+
+export function mapArtist(row: ArtistRow): Artist {
+  return {
+    id: row.id,
+    name: row.name,
+    contact: row.contact,
+    notes: row.notes,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  }
+}
+
+export function mapArtwork(row: ArtworkRow): Artwork {
+  return {
+    id: row.id,
+    title: row.title,
+    artistId: row.artist_id,
+    dateDisplay: row.date_display,
+    priceMinor: row.price_minor,
+    currencyCode: row.currency_code,
+    licenseText: row.license_text,
+    commissionStatus: row.commission_status,
+    notes: row.notes,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at
+  }
+}
+
+export function mapArtworkMedia(row: ArtworkMediaRow): ArtworkMedia {
+  return {
+    artworkId: row.artwork_id,
+    mediaId: row.media_id,
+    role: row.role as ArtworkMediaRole,
+    sortOrder: row.sort_order
+  }
+}
+
+export function mapRelationship(row: RelationshipRow): Relationship {
+  return {
+    id: row.id,
+    sourceCharacterId: row.source_character_id,
+    targetCharacterId: row.target_character_id,
+    label: row.label,
+    note: row.note,
+    sortOrder: row.sort_order,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
   }
 }
 

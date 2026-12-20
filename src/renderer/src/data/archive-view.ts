@@ -1,6 +1,7 @@
 import { PLACE_DISPLAY_NAME_OVERRIDES } from '@shared/contracts'
 import type {
   Artwork,
+  ArtworkMedia,
   Character,
   CharacterPlacement,
   CharacterSummary,
@@ -9,9 +10,10 @@ import type {
   Realm,
   Status,
   StoryDocument,
-  TimelineEvent
+  TimelineEvent,
+  TimelineEventMedia
 } from '@shared/contracts'
-import { sortStoryDocuments, sortTimelineEvents } from '@shared/domain'
+import { formatMoney, sortStoryDocuments, sortTimelineEvents } from '@shared/domain'
 import type { ArchiveSnapshot } from './archive-types'
 
 /** J0040+41 等显示名覆盖集中在契约常量里，页面不得另写一套。 */
@@ -134,6 +136,48 @@ export function collectCharacterArtworks(
       .map((link) => link.artworkId)
   )
   return snapshot.artworks.filter((artwork) => linkedIds.has(artwork.id) && !artwork.deletedAt)
+}
+
+export function collectTimelineMedia(
+  snapshot: ArchiveSnapshot,
+  eventId: string
+): TimelineEventMedia[] {
+  return snapshot.timelineMedia
+    .filter((media) => media.eventId === eventId)
+    .sort((left, right) => left.sortOrder - right.sortOrder)
+}
+
+export function collectArtworkMedia(snapshot: ArchiveSnapshot, artworkId: string): ArtworkMedia[] {
+  const items = snapshot.artworkMedia.filter((media) => media.artworkId === artworkId)
+  return [...items].sort((left, right) => {
+    if (left.role !== right.role) return left.role === 'primary' ? -1 : 1
+    return left.sortOrder - right.sortOrder
+  })
+}
+
+export function primaryArtworkMedia(
+  snapshot: ArchiveSnapshot,
+  artworkId: string
+): ArtworkMedia | null {
+  const media = collectArtworkMedia(snapshot, artworkId)
+  return media.find((item) => item.role === 'primary') ?? media[0] ?? null
+}
+
+export function collectArtworkCharacterIds(snapshot: ArchiveSnapshot, artworkId: string): string[] {
+  return snapshot.artworkCharacters
+    .filter((link) => link.artworkId === artworkId)
+    .map((link) => link.characterId)
+}
+
+export function formatArtworkPrice(priceMinor: number | null, currencyCode: string | null): string {
+  if (priceMinor === null) return '未记录'
+  if (!currencyCode || !/^[A-Za-z]{3}$/.test(currencyCode)) return `${priceMinor}（最小货币单位）`
+  const code = currencyCode.toUpperCase()
+  try {
+    return `${formatMoney(priceMinor, code)}（${priceMinor} ${code} 最小单位）`
+  } catch {
+    return `${priceMinor} ${code}`
+  }
 }
 
 export function findArtistName(snapshot: ArchiveSnapshot | null, artistId: string | null): string {

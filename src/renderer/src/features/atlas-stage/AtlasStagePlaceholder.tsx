@@ -69,7 +69,7 @@ export function AtlasStagePlaceholder({
         <span className="atlas-stage__badge-sep" />
         <span>{viewMode === '3d' ? '3D' : '2D'} 视角</span>
         <span className="atlas-stage__badge-sep" />
-        <span>{realmMode === 'real' ? '现实' : '暗宇宙'}</span>
+        <span>{realmMode === 'real' ? '现实' : realmMode === 'dark' ? '暗宇宙' : '四维宇宙'}</span>
       </div>
     </div>
   )

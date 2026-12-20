@@ -219,6 +219,6 @@
 
 - 宇宙层：`real`（现实可观测宇宙）、`dark`（暗宇宙）、`four_d`（四维平行宇宙）。
 - 现实地点：现实可观测宇宙、银河系、太阳系、太阳、水星、金星、地球、火星、木星、土星、天王星、海王星、太阳系空间、仙女座星系、仙女座中心黑洞、麒麟座、玫瑰星云。
-- 四维宇宙：根地点 + 4 颗占位星球（洄梦、镜潮、弦庭、无岸）。名称可由用户改名或增删；数据来自 `FOUR_D_PLACEHOLDER_PLANETS`，页面不得写死。
+- 四维宇宙：根地点 + 9 颗默认占位星球（洄梦、镜潮、弦庭、无岸、星汐、雾垠、岚隙、烛昼、弥光）。名称可由用户在四维界面内重命名或增删；数据来自 `FOUR_D_PLACEHOLDER_PLANETS`，页面不得写死。已有资料库重新打开时会幂等补齐缺失的默认星球，不覆盖用户数据。
 - 场景：`real_solar_system_3d`（初始）、`real_solar_system_2d`、`real_earth_3d`、`real_total_universe_3d`、`real_andromeda_black_hole_3d`、`real_rosette_nebula_3d`、`four_d_overview_3d`、`four_d_overview_2d`。
 - 状态：见 2.6。

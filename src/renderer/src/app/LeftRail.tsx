@@ -6,12 +6,16 @@ function railLinkClass({ isActive }: { isActive: boolean }): string {
   return isActive ? 'rail__item rail__item--active' : 'rail__item'
 }
 
-export function LeftRail(): React.JSX.Element {
+interface LeftRailProps {
+  hidden?: boolean
+}
+
+export function LeftRail({ hidden = false }: LeftRailProps): React.JSX.Element {
   const navigate = useNavigate()
-  const openCreate = useAppUiStore((state) => state.openCreate)
+  const beginPlacementMode = useAppUiStore((state) => state.beginPlacementMode)
 
   return (
-    <nav className="rail rail--left" aria-label="主任务栏">
+    <nav className="rail rail--left" aria-label="主任务栏" hidden={hidden}>
       <NavLink to="/atlas" className={railLinkClass} title="星图">
         <span className="rail__icon">
           <AtlasIcon />
@@ -32,9 +36,9 @@ export function LeftRail(): React.JSX.Element {
         onClick={() => {
           // 创造始终在星图上下文中进行；从其它页面点击时先回到星图。
           navigate('/atlas')
-          openCreate()
+          beginPlacementMode()
         }}
-        title="在当前位置创造角色"
+        title="在星图中点击选择落点创造角色"
       >
         <span className="rail__icon">
           <CreateIcon />

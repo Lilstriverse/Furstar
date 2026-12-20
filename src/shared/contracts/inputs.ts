@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+  ARTWORK_MEDIA_ROLE_VALUES,
   CANON_STATE_VALUES,
   MEDIA_DERIVATIVE_KIND_VALUES,
   MOVEMENT_SCOPE_VALUES,
@@ -234,6 +235,109 @@ export const updateArtworkInputSchema = z.object({
   })
 })
 
+export const characterIdInputSchema = z.object({ characterId: identifierSchema })
+
+export const storyDocumentIdInputSchema = z.object({ documentId: identifierSchema })
+
+export const timelineEventIdInputSchema = z.object({ eventId: identifierSchema })
+
+export const artworkIdInputSchema = z.object({ artworkId: identifierSchema })
+
+export const quoteIdInputSchema = z.object({ quoteId: identifierSchema })
+
+export const relationshipIdInputSchema = z.object({ relationshipId: identifierSchema })
+
+export const listArtworksInputSchema = z.object({
+  characterId: identifierSchema.optional(),
+  includeDeleted: z.boolean().optional()
+})
+
+export const attachTimelineMediaInputSchema = attachMediaInputSchema.extend({
+  eventId: identifierSchema
+})
+
+export const attachArtworkMediaInputSchema = attachMediaInputSchema.extend({
+  artworkId: identifierSchema,
+  role: z.enum(ARTWORK_MEDIA_ROLE_VALUES).optional()
+})
+
+export const detachTimelineMediaInputSchema = z.object({
+  eventId: identifierSchema,
+  mediaId: identifierSchema
+})
+
+export const detachArtworkMediaInputSchema = z.object({
+  artworkId: identifierSchema,
+  mediaId: identifierSchema
+})
+
+export const createArtistInputSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  contact: nullableText(240).optional(),
+  notes: nullableText(4000).optional()
+})
+
+export const updateArtistInputSchema = z.object({
+  artistId: identifierSchema,
+  patch: z
+    .object({
+      name: z.string().trim().min(1).max(120).optional(),
+      contact: nullableText(240).optional(),
+      notes: nullableText(4000).optional()
+    })
+    .refine((patch) => Object.keys(patch).length > 0, {
+      message: '至少需要修改一个字段'
+    })
+})
+
+export const createQuoteInputSchema = z.object({
+  characterId: identifierSchema,
+  content: z.string().trim().min(1).max(4000),
+  sortOrder: z.number().int().min(0).optional()
+})
+
+export const updateQuoteInputSchema = z.object({
+  quoteId: identifierSchema,
+  patch: z
+    .object({
+      content: z.string().trim().min(1).max(4000).optional(),
+      sortOrder: z.number().int().min(0).optional()
+    })
+    .refine((patch) => Object.keys(patch).length > 0, {
+      message: '至少需要修改一个字段'
+    })
+})
+
+export const createRelationshipInputSchema = z
+  .object({
+    sourceCharacterId: identifierSchema,
+    targetCharacterId: identifierSchema,
+    label: z.string().trim().min(1).max(80),
+    note: nullableText(2000).optional(),
+    sortOrder: z.number().int().min(0).optional()
+  })
+  .refine((input) => input.sourceCharacterId !== input.targetCharacterId, {
+    message: '关系不能指向角色自己',
+    path: ['targetCharacterId']
+  })
+
+export const updateRelationshipInputSchema = z.object({
+  relationshipId: identifierSchema,
+  patch: z
+    .object({
+      label: z.string().trim().min(1).max(80).optional(),
+      note: nullableText(2000).optional(),
+      sortOrder: z.number().int().min(0).optional()
+    })
+    .refine((patch) => Object.keys(patch).length > 0, {
+      message: '至少需要修改一个字段'
+    })
+})
+
+export const listRelationshipsInputSchema = z.object({
+  characterId: identifierSchema.optional()
+})
+
 export const searchQuerySchema = z.object({
   text: z.string().trim().max(200).default(''),
   filters: z
@@ -281,7 +385,12 @@ export const pickImageInputSchema = z.object({
   purpose: z.enum(['avatar', 'artwork', 'timeline']).optional()
 })
 
+export const setFullscreenInputSchema = z.object({
+  fullscreen: z.boolean()
+})
+
 export type PickImageInput = z.infer<typeof pickImageInputSchema>
+export type SetFullscreenInput = z.infer<typeof setFullscreenInputSchema>
 
 export const vaultPathSchema = z.string().trim().min(1).max(1024)
 
@@ -315,6 +424,24 @@ export type CreateTimelineEventInput = z.infer<typeof createTimelineEventInputSc
 export type UpdateTimelineEventInput = z.infer<typeof updateTimelineEventInputSchema>
 export type CreateArtworkInput = z.infer<typeof createArtworkInputSchema>
 export type UpdateArtworkInput = z.infer<typeof updateArtworkInputSchema>
+export type CharacterIdInput = z.infer<typeof characterIdInputSchema>
+export type StoryDocumentIdInput = z.infer<typeof storyDocumentIdInputSchema>
+export type TimelineEventIdInput = z.infer<typeof timelineEventIdInputSchema>
+export type ArtworkIdInput = z.infer<typeof artworkIdInputSchema>
+export type QuoteIdInput = z.infer<typeof quoteIdInputSchema>
+export type RelationshipIdInput = z.infer<typeof relationshipIdInputSchema>
+export type ListArtworksInput = z.infer<typeof listArtworksInputSchema>
+export type AttachTimelineMediaInput = z.infer<typeof attachTimelineMediaInputSchema>
+export type AttachArtworkMediaInput = z.infer<typeof attachArtworkMediaInputSchema>
+export type DetachTimelineMediaInput = z.infer<typeof detachTimelineMediaInputSchema>
+export type DetachArtworkMediaInput = z.infer<typeof detachArtworkMediaInputSchema>
+export type CreateArtistInput = z.infer<typeof createArtistInputSchema>
+export type UpdateArtistInput = z.infer<typeof updateArtistInputSchema>
+export type CreateQuoteInput = z.infer<typeof createQuoteInputSchema>
+export type UpdateQuoteInput = z.infer<typeof updateQuoteInputSchema>
+export type CreateRelationshipInput = z.infer<typeof createRelationshipInputSchema>
+export type UpdateRelationshipInput = z.infer<typeof updateRelationshipInputSchema>
+export type ListRelationshipsInput = z.infer<typeof listRelationshipsInputSchema>
 export type SearchQueryInput = z.infer<typeof searchQuerySchema>
 export type UpdateProfileInput = z.infer<typeof updateProfileInputSchema>
 export type UpdateDisplaySettingsInput = z.infer<typeof updateDisplaySettingsInputSchema>
