@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { BackupKind, BackupRun } from '@shared/contracts'
+import { REALM_CODES, type BackupKind, type BackupRun } from '@shared/contracts'
 import { useArchiveSnapshot } from '@renderer/data/use-archive-data'
 import { useArchiveStore, archiveErrorView } from '@renderer/data/archive-store'
 import { describeArchiveError, shortVaultLabel } from '@renderer/data/ipc/furstar-client'
@@ -15,8 +15,17 @@ import { useAppUiStore } from '@renderer/ui/app-ui-store'
 import { AvatarField } from '@renderer/components/AvatarField'
 import { ArrowLeftIcon } from '@renderer/components/icons'
 import { VaultSwitchDialog } from '@renderer/features/vault/VaultSwitchDialog'
+import {
+  findPlaylist,
+  getPlaylistTracks,
+  useMusicStore
+} from '@renderer/features/music/music-store'
 
-const MUSIC_CATEGORIES = ['太阳系', 'J0040+41', '玫瑰星云', '暗宇宙', '平行宇宙', '其它'] as const
+const PLAYLIST_TAB_LABELS = {
+  [REALM_CODES.real]: '现实',
+  [REALM_CODES.dark]: '暗宇宙',
+  [REALM_CODES.fourD]: '四维'
+} as const
 
 interface ProfileDraft {
   displayName: string
@@ -55,6 +64,21 @@ export function SettingsPage(): React.JSX.Element {
   const pushToast = useAppUiStore((state) => state.pushToast)
   const openSearch = useAppUiStore((state) => state.openSearch)
 
+  const musicLibrary = useMusicStore((state) => state.library)
+  const musicLoading = useMusicStore((state) => state.loading)
+  const musicError = useMusicStore((state) => state.error)
+  const musicImporting = useMusicStore((state) => state.importing)
+  const musicCurrentPlaylistId = useMusicStore((state) => state.currentPlaylistId)
+  const musicCurrentTrackId = useMusicStore((state) => state.currentTrackId)
+  const musicIsPlaying = useMusicStore((state) => state.isPlaying)
+  const selectMusicPlaylist = useMusicStore((state) => state.selectPlaylist)
+  const selectMusicTrack = useMusicStore((state) => state.selectTrack)
+  const playMusic = useMusicStore((state) => state.play)
+  const pauseMusic = useMusicStore((state) => state.pause)
+  const importMusic = useMusicStore((state) => state.importAudio)
+  const removeTrackFromPlaylist = useMusicStore((state) => state.removeTrackFromPlaylist)
+  const deleteMusicTrack = useMusicStore((state) => state.deleteTrack)
+
   const profile = snapshot?.settings.profile
   const canUseBackup = dataSource === 'ipc'
 
@@ -65,7 +89,6 @@ export function SettingsPage(): React.JSX.Element {
     bio: profile?.bio ?? '',
     avatarMediaId: profile?.avatarMediaId ?? null
   }))
-  const [category, setCategory] = useState<(typeof MUSIC_CATEGORIES)[number]>('太阳系')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<{ message: string; code: string } | null>(null)
   const [switchOpen, setSwitchOpen] = useState(false)
@@ -81,6 +104,65 @@ export function SettingsPage(): React.JSX.Element {
     value: ProfileDraft[Key]
   ): void => {
     setDraft((current) => ({ ...current, [key]: value }))
+  }
+
+  const musicPlaylists = musicLibrary?.playlists ?? []
+  const selectedMusicPlaylist =
+    findPlaylist(musicLibrary, musicCurrentPlaylistId) ?? musicPlaylists[0] ?? null
+  const selectedMusicTracks = selectedMusicPlaylist
+    ? getPlaylistTracks(musicLibrary, selectedMusicPlaylist.id)
+    : []
+  const persistedPlaylistId =
+    musicCurrentPlaylistId ?? snapshot?.settings.settings.currentPlaylistId ?? null
+  const persistedTrackId = musicCurrentTrackId ?? snapshot?.settings.settings.currentTrackId ?? null
+
+  const handleImportMusic = async (): Promise<void> => {
+    if (!selectedMusicPlaylist) return
+    const imported = await importMusic(selectedMusicPlaylist.id)
+    if (imported) {
+      pushToast(`已导入本地音乐到「${selectedMusicPlaylist.name}」。`)
+      return
+    }
+    const error = useMusicStore.getState().error
+    if (error) pushToast(error, 'warning')
+  }
+
+  const handleTrackPlay = (playlistId: string, trackId: string): void => {
+    const isCurrent = musicCurrentPlaylistId === playlistId && musicCurrentTrackId === trackId
+    if (isCurrent && musicIsPlaying) {
+      pauseMusic()
+      return
+    }
+    selectMusicTrack(playlistId, trackId)
+    playMusic()
+  }
+
+  const handleRemoveTrack = async (
+    playlistId: string,
+    trackId: string,
+    title: string
+  ): Promise<void> => {
+    await removeTrackFromPlaylist(playlistId, trackId)
+    const error = useMusicStore.getState().error
+    if (error) {
+      pushToast(error, 'warning')
+      return
+    }
+    pushToast(`已从歌单移除「${title}」。`)
+  }
+
+  const handleDeleteTrack = async (trackId: string, title: string): Promise<void> => {
+    const confirmed = window.confirm(
+      `确定删除曲目「${title}」吗？\n删除后本地音频文件也会被移除；当前界面暂不支持恢复。`
+    )
+    if (!confirmed) return
+    await deleteMusicTrack(trackId)
+    const error = useMusicStore.getState().error
+    if (error) {
+      pushToast(error, 'warning')
+      return
+    }
+    pushToast(`已删除曲目「${title}」。`)
   }
 
   const loadBackups = async (): Promise<void> => {
@@ -117,7 +199,13 @@ export function SettingsPage(): React.JSX.Element {
         bio: draft.bio.trim(),
         avatarMediaId: draft.avatarMediaId
       })
-      await updateSettings({ uiBrightness, sceneBrightness, musicVolume })
+      await updateSettings({
+        uiBrightness,
+        sceneBrightness,
+        musicVolume,
+        currentPlaylistId: persistedPlaylistId,
+        currentTrackId: persistedTrackId
+      })
       pushToast('设置已保存。')
     } catch (error) {
       const view = describeArchiveError(error)
@@ -326,23 +414,122 @@ export function SettingsPage(): React.JSX.Element {
               aria-label="音乐音量"
             />
 
-            <div className="category-chips" role="group" aria-label="音乐分类">
-              {MUSIC_CATEGORIES.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  className={item === category ? 'chip chip--active' : 'chip'}
-                  aria-pressed={item === category}
-                  onClick={() => setCategory(item)}
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
+            {musicError ? (
+              <p className="create-form__error" role="alert">
+                {musicError}
+              </p>
+            ) : null}
 
-            <p className="panel__hint">
-              音乐资源与播放器将在后续版本接入；本次只保存音量与分类界面状态。
-            </p>
+            {musicLoading && !musicLibrary ? (
+              <p className="panel__hint">正在读取本地音乐库…</p>
+            ) : musicPlaylists.length === 0 ? (
+              <p className="panel__hint">当前资料库没有可用歌单。</p>
+            ) : (
+              <>
+                <div className="category-chips" role="group" aria-label="宇宙层歌单">
+                  {musicPlaylists.map((playlist) => {
+                    const realm = snapshot?.realms.find((item) => item.id === playlist.realmId)
+                    const label = realm ? PLAYLIST_TAB_LABELS[realm.code] : playlist.name
+                    const active = playlist.id === selectedMusicPlaylist?.id
+                    return (
+                      <button
+                        key={playlist.id}
+                        type="button"
+                        className={active ? 'chip chip--active' : 'chip'}
+                        aria-pressed={active}
+                        onClick={() => selectMusicPlaylist(playlist.id)}
+                        title={playlist.name}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {selectedMusicPlaylist ? (
+                  <p className="music-playlist__name">{selectedMusicPlaylist.name}</p>
+                ) : null}
+
+                <div className="panel__actions panel__actions--start">
+                  <button
+                    type="button"
+                    className="btn btn--sm"
+                    onClick={() => void handleImportMusic()}
+                    disabled={musicImporting || !selectedMusicPlaylist}
+                  >
+                    {musicImporting ? '导入中…' : '导入本地音乐'}
+                  </button>
+                </div>
+
+                {selectedMusicTracks.length === 0 ? (
+                  <p className="panel__hint">还没有本地音乐，点击‘导入本地音乐’添加。</p>
+                ) : (
+                  <ul className="music-track-list" aria-label="曲目列表">
+                    {selectedMusicTracks.map((track) => {
+                      const isCurrent =
+                        selectedMusicPlaylist?.id === musicCurrentPlaylistId &&
+                        track.id === musicCurrentTrackId
+                      const playing = isCurrent && musicIsPlaying
+                      return (
+                        <li
+                          key={track.id}
+                          className={
+                            isCurrent
+                              ? 'music-track-row music-track-row--current'
+                              : 'music-track-row'
+                          }
+                          aria-current={isCurrent ? 'true' : undefined}
+                        >
+                          <div className="music-track-row__main">
+                            <span className="music-track-row__title">{track.title}</span>
+                            <span className="music-track-row__meta">
+                              {track.sourceKind === 'imported' ? '本地导入' : '内置'} ·{' '}
+                              {track.sourceKind}
+                            </span>
+                          </div>
+                          <div className="music-track-row__actions">
+                            <button
+                              type="button"
+                              className="btn btn--sm"
+                              onClick={() =>
+                                selectedMusicPlaylist &&
+                                handleTrackPlay(selectedMusicPlaylist.id, track.id)
+                              }
+                              aria-label={playing ? `暂停 ${track.title}` : `播放 ${track.title}`}
+                            >
+                              {playing ? '暂停' : '播放'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn--sm btn--ghost"
+                              onClick={() =>
+                                selectedMusicPlaylist &&
+                                void handleRemoveTrack(
+                                  selectedMusicPlaylist.id,
+                                  track.id,
+                                  track.title
+                                )
+                              }
+                              aria-label={`从歌单移除 ${track.title}`}
+                            >
+                              从歌单移除
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn--sm btn--danger"
+                              onClick={() => void handleDeleteTrack(track.id, track.title)}
+                              aria-label={`删除 ${track.title}`}
+                            >
+                              删除
+                            </button>
+                          </div>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </>
+            )}
           </section>
 
           <section className="panel" aria-label="资料库">

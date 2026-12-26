@@ -437,7 +437,12 @@ export function TimelineSection({
               <div className="archive-media-row">
                 {formExistingMedia.map((media) => (
                   <div className="archive-media-tile" key={media.mediaId}>
-                    <MediaImage mediaId={media.mediaId} variant="thumbnail" alt="生命线事件图片" />
+                    <MediaImage
+                      mediaId={media.mediaId}
+                      variant="thumbnail"
+                      fit="contain"
+                      alt="生命线事件图片"
+                    />
                     <button
                       type="button"
                       className="btn btn--ghost btn--sm"
@@ -450,7 +455,12 @@ export function TimelineSection({
                 ))}
                 {form.pendingMediaIds.map((mediaId) => (
                   <div className="archive-media-tile" key={mediaId}>
-                    <MediaImage mediaId={mediaId} variant="thumbnail" alt="待关联的生命线图片" />
+                    <MediaImage
+                      mediaId={mediaId}
+                      variant="thumbnail"
+                      fit="contain"
+                      alt="待关联的生命线图片"
+                    />
                     <button
                       type="button"
                       className="btn btn--ghost btn--sm"
@@ -547,7 +557,12 @@ export function TimelineSection({
                     <span className="timeline-card__media">
                       {media.slice(0, 2).map((item) => (
                         <span className="timeline-card__thumb" key={item.mediaId}>
-                          <MediaImage mediaId={item.mediaId} variant="thumbnail" alt="事件图片" />
+                          <MediaImage
+                            mediaId={item.mediaId}
+                            variant="thumbnail"
+                            fit="contain"
+                            alt="事件图片"
+                          />
                         </span>
                       ))}
                       {media.length > 2 ? (
@@ -634,7 +649,12 @@ export function TimelineSection({
             <div className="archive-detail__media-grid">
               {selectedMedia.map((media) => (
                 <figure className="archive-detail__media" key={media.mediaId}>
-                  <MediaImage mediaId={media.mediaId} variant="display" alt="生命线事件图片" />
+                  <MediaImage
+                    mediaId={media.mediaId}
+                    variant="display"
+                    fit="contain"
+                    alt="生命线事件图片"
+                  />
                 </figure>
               ))}
             </div>

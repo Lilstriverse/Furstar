@@ -1,8 +1,8 @@
-# Furstar 共享契约（v1.4.0，A0 冻结）
+# Furstar 共享契约（v1.5.0，A0 冻结）
 
 > 真实路径：`src/shared/contracts/**`（旧提示词中的 `packages/contracts`）。  
 > 所有权：A0 独占。A1/A2/A3 不得自行新增同名类型或修改通道；需要变更时按第 9 节流程提交请求。  
-> 当前契约版本：`CONTRACT_VERSION = '1.4.0'`（Wave 6 沉浸式全屏星图，2026-12-20）。
+> 当前契约版本：`CONTRACT_VERSION = '1.5.0'`（Wave 10 本地音乐库契约，2026-12-26）。
 
 ## 1. 文件结构
 
@@ -20,7 +20,7 @@ src/shared/contracts/
 ├── inputs.ts         # Zod 输入校验与输入类型
 ├── ipc.ts            # IpcContract、通道名、请求/响应类型
 ├── media.ts          # MediaAsset / MediaDerivative
-├── music.ts          # AudioTrack / Playlist / PlaylistTrack
+├── music.ts          # AudioTrack / Playlist / PlaylistTrack / MusicLibrary 与音乐输入输出类型
 ├── place.ts          # Place / PlaceNode
 ├── placement.ts      # CharacterPlacement / PlacementCoordinate
 ├── quote.ts          # Quote
@@ -43,7 +43,7 @@ src/shared/contracts/
 
 - `PlaceNode`、`SceneDefinition`、`SceneMarker`、`CharacterSummary`、`CharacterDetail`
 - `TimelineEventMedia`、`ArtworkMedia`、`ArtworkCharacter`、`MediaDerivative`
-- `AudioTrack`、`PlaylistTrack`、`Tag`、`Artist`
+- `AudioTrack`、`PlaylistTrack`、`MusicLibrary`、`PickAudioResult`、`ImportAudioInput`、`ImportAudioResult`、`AddTrackToPlaylistInput`、`RemoveTrackFromPlaylistInput`、`DeleteTrackInput`、`Tag`、`Artist`
 - `SearchFilters`、`SearchQuery`、`SearchResultItem`、`SearchResponse`
 - `VaultStatus`、`BackupRun`、`ExportResult`、`RestorePreview`、`RestoreResult`
 - `AppInfo`、`NativeModuleCapabilities`
@@ -65,7 +65,7 @@ src/shared/contracts/
 | `FOUR_D_PLACEHOLDER_PLANETS` | 9 颗默认占位星球：洄梦、镜潮、弦庭、无岸、星汐、雾垠、岚隙、烛昼、弥光（名称可由用户在四维界面内重命名，页面不得写死） |
 | `CHARACTER_CREATION_RULES` | 默认 `fixed` / `draft`、名称与留言长度、地点容量覆盖 |
 | `APP_SHELL` | 1600×900 设计画布、1440×810 默认窗口、1280×720 最小窗口、16:9、`#05070D` |
-| `CONTRACT_VERSION` | `1.4.0` |
+| `CONTRACT_VERSION` | `1.5.0` |
 | `ARTWORK_MEDIA_ROLE_VALUES` | `primary`、`attachment` |
 
 规则：
@@ -114,6 +114,7 @@ src/shared/contracts/
 | 关系 | `relationship.list`、`relationship.create`、`relationship.update`、`relationship.delete` |
 | 搜索 | `search.query`、`search.rebuildIndex` |
 | 设置 | `settings.get`、`settings.updateProfile`、`settings.updateDisplay`、`settings.updateMusic` |
+| 音乐 | `music.list`、`music.pickAudio`、`music.importAudio`、`music.addTrackToPlaylist`、`music.removeTrackFromPlaylist`、`music.deleteTrack` |
 | 备份 | `backup.create`、`backup.list`、`backup.restorePreview`、`backup.restore` |
 
 实现状态（Wave 4A-P）：
@@ -129,7 +130,9 @@ src/shared/contracts/
 - 保存兼容：`character.getQuotes` 保留，语义等价于按角色读取心灵话语；A1 可复用同一仓储实现。
 - 废弃但不删除：`vault.export`、`vault.restore`（由 `backup.*` 取代，2.0.0 再移除）。
 - Wave 6 契约新增且待 A1 实现：`app.setFullscreen`（请求 `{ fullscreen: boolean }`，响应 `{ fullscreen: boolean }`），供沉浸式全屏星图切换主窗口全屏状态；输入由 `setFullscreenInputSchema` 校验，preload 已转发 `window.furstar.app.setFullscreen`。
-- Preload 暴露完整 `window.furstar`（`src/shared/contracts/api.ts` 的 `FurstarApi`），不暴露 `ipcRenderer`；每个方法返回 `ApiResult<T>`，`media.url()` 是唯一同步构造器。Wave 4A 的 API 分组为 `story`、`timeline`、`artwork`、`artist`、`relationship`、`quote`，全部通过 `ipcRenderer.invoke` 转发到对应通道，不接收任意文件系统路径，也不暴露数据库能力。
+- Wave 10 契约新增且已由 A1/A2 实现并合并：`music.list`、`music.pickAudio`、`music.importAudio`、`music.addTrackToPlaylist`、`music.removeTrackFromPlaylist`、`music.deleteTrack`（A1 主进程音乐后端 `32b0a33` / `94b6013`，A2 音乐界面 `e2d25e4` / `1ae18bd` / `207f9cf`）；preload 已转发 `window.furstar.music.*`，`music.url(trackId)` 为同步受控 URL 构造器；完整音乐库 mock 由 A2 补齐。
+- Preload 暴露完整 `window.furstar`（`src/shared/contracts/api.ts` 的 `FurstarApi`），不暴露 `ipcRenderer`；每个方法返回 `ApiResult<T>`，`media.url()` 与 `music.url()` 是仅有的同步 URL 构造器。Wave 4A 的 API 分组为 `story`、`timeline`、`artwork`、`artist`、`relationship`、`quote`，全部通过 `ipcRenderer.invoke` 转发到对应通道，不接收任意文件系统路径，也不暴露数据库能力。
+- **音频文件不通过 IPC 返回任意文件路径用于播放/读取**：导入后的曲目访问统一通过 `music.url(trackId)` 生成 `furstar-audio://track/<trackId>`。`music.pickAudio` 仅返回用户在原生对话框中选择的待导入源路径，`music.importAudio` 接收该源路径并由主进程校验与复制进资料库。
 
 ### 5.1 Wave 4A 新增通道细节
 
@@ -181,6 +184,25 @@ src/shared/contracts/
 - Wave 4A 无新增数据库迁移；现有 schema 已覆盖全部字段与约束。
 - `character.softDelete`（契约 1.4.0，未变更）：请求 `{ characterId }`，响应 `{ characterId, deletedAt }`。界面入口为角色完整资料页的「删除角色」按钮（二次确认）；语义为软删除：设置角色 `deleted_at`、结束当前活动出现记录、移除搜索索引文档，使角色从星图、角色目录和搜索结果中移除；不物理删除角色关联的图片/媒体文件，也不级联删除故事/生命线/稿件/语录等关联内容。当前暂无回收站/恢复界面。
 
+### 5.2 Wave 10 音乐通道细节
+
+契约 1.5.0（加法，版本保持不变）：既有通道、请求/响应语义与数据库结构均不变；已由 A1（主进程音乐后端与 `furstar-audio` 本地协议，`32b0a33` / `94b6013`）与 A2（全局音乐播放器、歌单管理与播放修复，`e2d25e4` / `1ae18bd` / `207f9cf`）实现并合并到 `main`。本地导入支持 mp3 / m4a / ogg / wav / flac，文件复制到 `<资料库>/audio/imported/`。
+
+| 通道 | 请求（Zod 输入） | 响应 | 说明 |
+|---|---|---|---|
+| `music.list` | 无 | `MusicLibrary` | 返回 `{ playlists, tracks, playlistTracks }` 完整音乐库 |
+| `music.pickAudio` | 无 | `PickAudioResult` | 原生音频文件选择；取消时返回 `{ path: null }` |
+| `music.importAudio` | `ImportAudioInput`（`musicImportAudioInputSchema`） | `ImportAudioResult` | 导入音频到资料库并加入指定歌单，返回 `{ track, playlistTrack }` |
+| `music.addTrackToPlaylist` | `AddTrackToPlaylistInput`（`musicAddTrackToPlaylistInputSchema`） | `PlaylistTrack` | 将已有曲目加入歌单 |
+| `music.removeTrackFromPlaylist` | `RemoveTrackFromPlaylistInput`（`musicRemoveTrackFromPlaylistInputSchema`） | `{ playlistId, trackId }` | 仅解除歌单关联 |
+| `music.deleteTrack` | `DeleteTrackInput`（`musicDeleteTrackInputSchema`） | `{ trackId }` | 删除曲目 |
+
+约定：
+
+- `FurstarApi.music.url(trackId)` 为同步方法：传入空值返回 `null`，否则返回 `furstar-audio://track/${encodeURIComponent(trackId)}`；不接受路径，不通过 IPC 返回绝对文件路径。音频协议 `furstar-audio` 的解析与文件读取已由 A1 在主进程实现：仅接受 `furstar-audio://track/<uuid>`，拒绝查询串、hash 与额外路径段，storage key 限制在资料库 `audio` 目录内并支持 Range 请求；主进程 CSP 与 `index.html` 静态 CSP 的 `media-src` 均允许 `furstar-audio:`。
+- 输入 schema 位于 `src/shared/contracts/inputs.ts`：`musicImportAudioInputSchema`（`sourcePath`、`playlistId`、可选 `title` 1–160 字）、`musicAddTrackToPlaylistInputSchema`、`musicRemoveTrackFromPlaylistInputSchema`、`musicDeleteTrackInputSchema`。
+- 曲目字段沿用 `AudioTrack`（`storageKey` 为相对存储键）、`Playlist`（v1 固定 `sequential` 循环）与 `PlaylistTrack`（`sortOrder`）。
+
 ## 6. Zod 输入校验
 
 `inputs.ts` 至少包含：
@@ -193,6 +215,7 @@ src/shared/contracts/
 - Wave 4A 输入：`characterIdInputSchema`、`storyDocumentIdInputSchema`、`timelineEventIdInputSchema`、`artworkIdInputSchema`、`quoteIdInputSchema`、`relationshipIdInputSchema`、`listArtworksInputSchema`、`attachTimelineMediaInputSchema`、`attachArtworkMediaInputSchema`、`detachTimelineMediaInputSchema`、`detachArtworkMediaInputSchema`、`createArtistInputSchema`、`updateArtistInputSchema`、`createQuoteInputSchema`、`updateQuoteInputSchema`、`createRelationshipInputSchema`、`updateRelationshipInputSchema`、`listRelationshipsInputSchema`
 - `searchQuerySchema`
 - `updateProfileInputSchema` / `updateDisplaySettingsInputSchema` / `updateMusicSettingsInputSchema`
+- Wave 10 音乐输入：`musicImportAudioInputSchema`、`musicAddTrackToPlaylistInputSchema`、`musicRemoveTrackFromPlaylistInputSchema`、`musicDeleteTrackInputSchema`
 - `pickDirectoryInputSchema`（`mode: open | create`）、`pickImageInputSchema`（`purpose: avatar | artwork | timeline`）、`setFullscreenInputSchema`（`fullscreen: boolean`）
 - 资料库打开/创建/恢复路径输入
 

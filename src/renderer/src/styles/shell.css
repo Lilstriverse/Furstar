@@ -233,6 +233,65 @@ a.breadcrumbs__item:hover {
   margin-top: 10px;
 }
 
+.rail-popover--music {
+  width: 248px;
+}
+
+.music-mini {
+  display: grid;
+  gap: 10px;
+}
+
+.music-mini__playlist {
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music-mini__track {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.music-mini__controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.music-mini__control {
+  border-color: var(--line-soft);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.music-mini__control:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.music-mini__control--primary {
+  border-color: rgba(240, 184, 110, 0.45);
+  background: rgba(240, 184, 110, 0.14);
+  color: var(--gold);
+}
+
+.music-mini__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.global-music-player__audio {
+  display: none;
+}
+
 /* ---------- 状态栏 ---------- */
 
 .status-bar {

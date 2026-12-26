@@ -111,10 +111,10 @@ export function assertVaultAccessAllowed(input: string): string {
 }
 
 /**
- * 媒体导入源路径守卫：源文件必须在允许范围内，且永远不能来自真实资料库。
+ * 导入源路径守卫：源文件必须在允许范围内，且永远不能来自真实资料库。
  * 符号链接在源文件层直接拒绝。
  */
-export function assertMediaSourceAllowed(input: string): string {
+function assertImportSourceAllowed(input: string, notFoundMessage: string): string {
   const resolved = validateAbsolute(input)
 
   // 开发模式先做纯字符串判定，避免对真实资料库路径做任何文件系统调用。
@@ -126,7 +126,7 @@ export function assertMediaSourceAllowed(input: string): string {
   try {
     stats = lstatSync(resolved)
   } catch {
-    throw new ServiceError('NOT_FOUND', '没有找到要导入的图片。')
+    throw new ServiceError('NOT_FOUND', notFoundMessage)
   }
   if (stats.isSymbolicLink() || !stats.isFile()) {
     throw new ServiceError('UNSUPPORTED_MEDIA', '不支持符号链接或非普通文件。')
@@ -141,6 +141,14 @@ export function assertMediaSourceAllowed(input: string): string {
   }
 
   return canonical
+}
+
+export function assertMediaSourceAllowed(input: string): string {
+  return assertImportSourceAllowed(input, '没有找到要导入的图片。')
+}
+
+export function assertAudioSourceAllowed(input: string): string {
+  return assertImportSourceAllowed(input, '没有找到要导入的音频。')
 }
 
 /** 兼容旧调用点：资料库根路径一律经过统一守卫。 */

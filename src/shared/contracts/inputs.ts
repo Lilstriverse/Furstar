@@ -412,6 +412,26 @@ export const mediaImportInputSchema = z.object({
   characterId: identifierSchema.nullable().optional()
 })
 
+export const musicImportAudioInputSchema = z.object({
+  sourcePath: vaultPathSchema,
+  playlistId: identifierSchema,
+  title: z.string().trim().min(1).max(160).optional()
+})
+
+export const musicAddTrackToPlaylistInputSchema = z.object({
+  playlistId: identifierSchema,
+  trackId: identifierSchema
+})
+
+export const musicRemoveTrackFromPlaylistInputSchema = z.object({
+  playlistId: identifierSchema,
+  trackId: identifierSchema
+})
+
+export const musicDeleteTrackInputSchema = z.object({
+  trackId: identifierSchema
+})
+
 export const mediaDerivativeKindSchema = z.enum(MEDIA_DERIVATIVE_KIND_VALUES)
 
 export const realmCodeSchema = z.enum(REALM_CODE_VALUES)
@@ -450,3 +470,9 @@ export type OpenVaultInput = z.infer<typeof openVaultInputSchema>
 export type CreateVaultInput = z.infer<typeof createVaultInputSchema>
 export type RestoreInput = z.infer<typeof restoreInputSchema>
 export type MediaImportInput = z.infer<typeof mediaImportInputSchema>
+export type MusicImportAudioInput = z.infer<typeof musicImportAudioInputSchema>
+export type MusicAddTrackToPlaylistInput = z.infer<typeof musicAddTrackToPlaylistInputSchema>
+export type MusicRemoveTrackFromPlaylistInput = z.infer<
+  typeof musicRemoveTrackFromPlaylistInputSchema
+>
+export type MusicDeleteTrackInput = z.infer<typeof musicDeleteTrackInputSchema>

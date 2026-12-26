@@ -90,7 +90,7 @@ export const useAppUiStore = create<AppUiState>()((set, get) => ({
   viewMode: '3d',
   atlasSceneCode: INITIAL_SCENE_CODE,
   realmMode: 'real',
-  musicMuted: true,
+  musicMuted: false,
   uiBrightness: 100,
   sceneBrightness: 82,
   musicVolume: 60,

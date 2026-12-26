@@ -10,7 +10,8 @@ const LOCAL_ALLOWED_PROTOCOLS = new Set([
   'data:',
   'about:',
   'chrome-extension:',
-  'furstar-media:'
+  'furstar-media:',
+  'furstar-audio:'
 ])
 
 function parseUrl(rawUrl: string): URL | null {
@@ -63,7 +64,7 @@ const BASE_CSP = [
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: furstar-media:",
-  "media-src 'self' furstar-media:",
+  "media-src 'self' furstar-media: furstar-audio:",
   "font-src 'self'",
   "object-src 'none'",
   "base-uri 'none'",

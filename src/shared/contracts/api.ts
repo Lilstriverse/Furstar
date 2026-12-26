@@ -49,7 +49,18 @@ import type {
   UpdateStoryDocumentInput,
   UpdateTimelineEventInput
 } from './inputs'
+import type { AudioTrackId, PlaylistId } from './ids'
 import type { MediaImportResult, MediaVariant, PickImageResult } from './media'
+import type {
+  AddTrackToPlaylistInput,
+  DeleteTrackInput,
+  ImportAudioInput,
+  ImportAudioResult,
+  MusicLibrary,
+  PickAudioResult,
+  PlaylistTrack,
+  RemoveTrackFromPlaylistInput
+} from './music'
 import type { CharacterPlacement } from './placement'
 import type { Place, PlaceNode } from './place'
 import type { Quote } from './quote'
@@ -197,6 +208,19 @@ export interface FurstarApi {
     updateProfile(input: UpdateProfileInput): Promise<ApiResult<UserProfile>>
     updateDisplay(input: UpdateDisplaySettingsInput): Promise<ApiResult<AppSettings>>
     updateMusic(input: UpdateMusicSettingsInput): Promise<ApiResult<AppSettings>>
+  }
+
+  music: {
+    list(): Promise<ApiResult<MusicLibrary>>
+    pickAudio(): Promise<ApiResult<PickAudioResult>>
+    importAudio(input: ImportAudioInput): Promise<ApiResult<ImportAudioResult>>
+    addTrackToPlaylist(input: AddTrackToPlaylistInput): Promise<ApiResult<PlaylistTrack>>
+    removeTrackFromPlaylist(
+      input: RemoveTrackFromPlaylistInput
+    ): Promise<ApiResult<{ playlistId: PlaylistId; trackId: AudioTrackId }>>
+    deleteTrack(input: DeleteTrackInput): Promise<ApiResult<{ trackId: AudioTrackId }>>
+    /** 只接受曲目 ID；返回受控协议 URL，trackId 为空时返回 null。 */
+    url(trackId: AudioTrackId | null | undefined): string | null
   }
 
   backup: {

@@ -44,12 +44,12 @@ export class MediaPickerGate {
   }
 
   /** 取出并作废一个允许路径；不在集合中或已过期时抛出稳定错误。 */
-  consume(path: string): string {
+  consume(path: string, message = '请先通过图片选择器选择要导入的文件。'): string {
     const key = resolve(path)
     this.prune()
     const expiresAt = this.entries.get(key)
     if (expiresAt === undefined) {
-      throw new ServiceError('UNSUPPORTED_MEDIA', '请先通过图片选择器选择要导入的文件。')
+      throw new ServiceError('UNSUPPORTED_MEDIA', message)
     }
     this.entries.delete(key)
     return key

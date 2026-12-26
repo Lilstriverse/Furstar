@@ -24,3 +24,43 @@ export interface PlaylistTrack {
   trackId: AudioTrackId
   sortOrder: number
 }
+
+export interface MusicLibrary {
+  playlists: Playlist[]
+  tracks: AudioTrack[]
+  playlistTracks: PlaylistTrack[]
+}
+
+export interface PickAudioResult {
+  path: string | null
+}
+
+export interface ImportAudioInput {
+  sourcePath: string
+  playlistId: PlaylistId
+  title?: string
+}
+
+export interface ImportAudioResult {
+  track: AudioTrack
+  playlistTrack: PlaylistTrack
+}
+
+export interface AddTrackToPlaylistInput {
+  playlistId: PlaylistId
+  trackId: AudioTrackId
+}
+
+export interface RemoveTrackFromPlaylistInput {
+  playlistId: PlaylistId
+  trackId: AudioTrackId
+}
+
+export interface DeleteTrackInput {
+  trackId: AudioTrackId
+}
+
+/** 受控音频协议地址：只接受 trackId，不暴露任意文件路径。 */
+export function buildAudioTrackUrl(trackId: AudioTrackId | null | undefined): string | null {
+  return trackId ? `furstar-audio://track/${encodeURIComponent(trackId)}` : null
+}

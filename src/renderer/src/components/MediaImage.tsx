@@ -6,8 +6,10 @@ interface MediaImageProps {
   mediaId: string | null | undefined
   alt: string
   variant?: MediaVariant
+  fit?: 'cover' | 'contain'
   className?: string
   placeholder?: React.ReactNode
+  onNaturalSize?: (size: { width: number; height: number }) => void
 }
 
 /**
@@ -18,8 +20,10 @@ export function MediaImage({
   mediaId,
   alt,
   variant = 'thumbnail',
+  fit = 'cover',
   className,
-  placeholder
+  placeholder,
+  onNaturalSize
 }: MediaImageProps): React.JSX.Element {
   const url = useMediaUrl(mediaId, variant)
   const cacheKey = useMediaCacheKey()
@@ -43,13 +47,23 @@ export function MediaImage({
     )
   }
 
+  const imageClasses = ['media-image']
+  if (fit === 'contain') imageClasses.push('media-image--contain')
+  if (className) imageClasses.push(className)
+
   return (
     <img
-      className={className ? `media-image ${className}` : 'media-image'}
+      className={imageClasses.join(' ')}
       src={url}
       alt={alt}
       draggable={false}
       loading="lazy"
+      onLoad={(event) => {
+        const { naturalWidth, naturalHeight } = event.currentTarget
+        if (naturalWidth > 0 && naturalHeight > 0) {
+          onNaturalSize?.({ width: naturalWidth, height: naturalHeight })
+        }
+      }}
       onError={() => setFailedKey(imageKey)}
     />
   )

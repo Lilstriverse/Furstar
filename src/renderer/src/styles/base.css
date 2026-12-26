@@ -52,8 +52,19 @@ textarea {
 }
 
 input,
-textarea {
+textarea,
+[contenteditable='true'] {
+  -webkit-user-select: text;
   user-select: text;
+}
+
+input,
+textarea {
+  cursor: text;
+}
+
+select {
+  cursor: pointer;
 }
 
 button {
@@ -287,6 +298,8 @@ a {
   background: rgba(5, 7, 13, 0.6);
   color: var(--text-primary);
   font-size: 13px;
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .input::placeholder,
@@ -301,10 +314,18 @@ a {
   outline: none;
 }
 
-.input[readonly] {
+.input[readonly],
+.textarea[readonly] {
   border-color: var(--line-soft);
   background: rgba(255, 255, 255, 0.03);
   color: var(--text-secondary);
+}
+
+input[readonly],
+textarea[readonly] {
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: text;
 }
 
 .textarea {

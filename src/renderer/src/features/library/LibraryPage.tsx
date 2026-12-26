@@ -19,6 +19,11 @@ export function LibraryPage(): React.JSX.Element {
   const [characterFilter, setCharacterFilter] = useState('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [detailMediaId, setDetailMediaId] = useState<string | null>(null)
+  const [detailNatural, setDetailNatural] = useState<{
+    mediaId: string
+    width: number
+    height: number
+  } | null>(null)
 
   const characters = useMemo(() => {
     if (!snapshot) return []
@@ -44,6 +49,15 @@ export function LibraryPage(): React.JSX.Element {
     selectedArtwork && snapshot ? collectArtworkMedia(snapshot, selectedArtwork.id) : []
   const activeDetailMedia =
     selectedMedia.find((media) => media.mediaId === detailMediaId) ?? selectedMedia[0] ?? null
+  const detailPortrait =
+    activeDetailMedia !== null &&
+    detailNatural !== null &&
+    detailNatural.mediaId === activeDetailMedia.mediaId &&
+    detailNatural.height > detailNatural.width
+  const handleDetailNaturalSize = (size: { width: number; height: number }): void => {
+    if (!activeDetailMedia) return
+    setDetailNatural({ mediaId: activeDetailMedia.mediaId, ...size })
+  }
   const selectedCharacterNames =
     selectedArtwork && snapshot
       ? collectArtworkCharacterIds(snapshot, selectedArtwork.id)
@@ -116,71 +130,91 @@ export function LibraryPage(): React.JSX.Element {
                 关闭
               </button>
             </header>
-            <div className="archive-detail__large-media">
-              {activeDetailMedia ? (
-                <MediaImage
-                  mediaId={activeDetailMedia.mediaId}
-                  variant="display"
-                  alt={`${selectedArtwork.title} 大图`}
-                />
-              ) : (
-                <div className="media-image media-image--empty">暂无授权图片（占位卡片）</div>
-              )}
-            </div>
-            {selectedMedia.length > 1 ? (
-              <div className="archive-media-row">
-                {selectedMedia.map((media) => (
-                  <button
-                    type="button"
-                    className={
-                      activeDetailMedia?.mediaId === media.mediaId
-                        ? 'archive-media-thumb archive-media-thumb--active'
-                        : 'archive-media-thumb'
-                    }
-                    key={media.mediaId}
-                    onClick={() => setDetailMediaId(media.mediaId)}
-                    aria-label={`查看${media.role === 'primary' ? '主图' : '附加图'}`}
-                  >
-                    <MediaImage mediaId={media.mediaId} variant="thumbnail" alt="稿件缩略图" />
-                  </button>
-                ))}
+            <div
+              className={
+                detailPortrait
+                  ? 'archive-detail__body archive-detail__body--portrait'
+                  : 'archive-detail__body'
+              }
+            >
+              <div className="archive-detail__visual">
+                <div className="archive-detail__large-media">
+                  {activeDetailMedia ? (
+                    <MediaImage
+                      mediaId={activeDetailMedia.mediaId}
+                      variant="display"
+                      fit="contain"
+                      onNaturalSize={handleDetailNaturalSize}
+                      alt={`${selectedArtwork.title} 大图`}
+                    />
+                  ) : (
+                    <div className="media-image media-image--empty">暂无授权图片（占位卡片）</div>
+                  )}
+                </div>
+                {selectedMedia.length > 1 ? (
+                  <div className="archive-media-row archive-detail__thumbs">
+                    {selectedMedia.map((media) => (
+                      <button
+                        type="button"
+                        className={
+                          activeDetailMedia?.mediaId === media.mediaId
+                            ? 'archive-media-thumb archive-media-thumb--active'
+                            : 'archive-media-thumb'
+                        }
+                        key={media.mediaId}
+                        onClick={() => setDetailMediaId(media.mediaId)}
+                        aria-label={`查看${media.role === 'primary' ? '主图' : '附加图'}`}
+                      >
+                        <MediaImage
+                          mediaId={media.mediaId}
+                          variant="thumbnail"
+                          fit="contain"
+                          alt="稿件缩略图"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
               </div>
-            ) : null}
-            <dl className="archive-detail__meta">
-              <div>
-                <dt>画师</dt>
-                <dd>{findArtistName(snapshot, selectedArtwork.artistId)}</dd>
+
+              <div className="archive-detail__info">
+                <dl className="archive-detail__meta">
+                  <div>
+                    <dt>画师</dt>
+                    <dd>{findArtistName(snapshot, selectedArtwork.artistId)}</dd>
+                  </div>
+                  <div>
+                    <dt>日期</dt>
+                    <dd>{selectedArtwork.dateDisplay || '未记录'}</dd>
+                  </div>
+                  <div>
+                    <dt>约稿状态</dt>
+                    <dd>{selectedArtwork.commissionStatus || '未记录'}</dd>
+                  </div>
+                  <div>
+                    <dt>价格</dt>
+                    <dd>
+                      {formatArtworkPrice(selectedArtwork.priceMinor, selectedArtwork.currencyCode)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>关联角色</dt>
+                    <dd>
+                      {selectedCharacterNames.length > 0
+                        ? selectedCharacterNames.join('、')
+                        : '未关联角色'}
+                    </dd>
+                  </div>
+                </dl>
+                <div className="archive-detail__text-block">
+                  <h3 className="archive-detail__label">授权说明</h3>
+                  <p className="archive-detail__text">{selectedArtwork.licenseText || '未记录'}</p>
+                </div>
+                <div className="archive-detail__text-block">
+                  <h3 className="archive-detail__label">备注</h3>
+                  <p className="archive-detail__text">{selectedArtwork.notes || '未记录'}</p>
+                </div>
               </div>
-              <div>
-                <dt>日期</dt>
-                <dd>{selectedArtwork.dateDisplay || '未记录'}</dd>
-              </div>
-              <div>
-                <dt>约稿状态</dt>
-                <dd>{selectedArtwork.commissionStatus || '未记录'}</dd>
-              </div>
-              <div>
-                <dt>价格</dt>
-                <dd>
-                  {formatArtworkPrice(selectedArtwork.priceMinor, selectedArtwork.currencyCode)}
-                </dd>
-              </div>
-              <div>
-                <dt>关联角色</dt>
-                <dd>
-                  {selectedCharacterNames.length > 0
-                    ? selectedCharacterNames.join('、')
-                    : '未关联角色'}
-                </dd>
-              </div>
-            </dl>
-            <div className="archive-detail__text-block">
-              <h3 className="archive-detail__label">授权说明</h3>
-              <p className="archive-detail__text">{selectedArtwork.licenseText || '未记录'}</p>
-            </div>
-            <div className="archive-detail__text-block">
-              <h3 className="archive-detail__label">备注</h3>
-              <p className="archive-detail__text">{selectedArtwork.notes || '未记录'}</p>
             </div>
           </article>
         ) : null}
@@ -229,6 +263,7 @@ export function LibraryPage(): React.JSX.Element {
                     <MediaImage
                       mediaId={primary?.mediaId}
                       variant="artwork_preview"
+                      fit="contain"
                       alt={artwork.title}
                       placeholder="暂无图片"
                     />

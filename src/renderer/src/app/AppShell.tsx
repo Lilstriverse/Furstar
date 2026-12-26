@@ -11,11 +11,14 @@ import { RightRail } from './RightRail'
 import { StatusBar } from './StatusBar'
 import { TopBar } from './TopBar'
 import { ImmersiveExit } from './ImmersiveExit'
+import { GlobalMusicPlayer } from '@renderer/features/music/GlobalMusicPlayer'
+import { useMusicStore } from '@renderer/features/music/music-store'
 
 export function AppShell(): React.JSX.Element {
   const boot = useArchiveStore((state) => state.boot)
   const status = useArchiveStore((state) => state.status)
   const snapshot = useArchiveStore((state) => state.snapshot)
+  const vaultEpoch = useArchiveStore((state) => state.vaultEpoch)
 
   const location = useLocation()
   const hydrateSettings = useAppUiStore((state) => state.hydrateSettings)
@@ -32,6 +35,16 @@ export function AppShell(): React.JSX.Element {
     if (!snapshot) return
     hydrateSettings(snapshot.settings.settings)
   }, [snapshot, hydrateSettings])
+
+  useEffect(() => {
+    // 切换资料库时立刻清空旧曲库与当前音频源。
+    useMusicStore.getState().resetForVault()
+  }, [vaultEpoch])
+
+  useEffect(() => {
+    if (!snapshot) return
+    void useMusicStore.getState().initializeFromVault(vaultEpoch, snapshot.settings.settings)
+  }, [snapshot, vaultEpoch])
 
   useEffect(() => {
     // 摘要只服务于星图上下文；离开星图时自动收起，并退出沉浸模式。
@@ -120,6 +133,7 @@ export function AppShell(): React.JSX.Element {
       <ImmersiveExit />
       {!snapshot ? <VaultGate /> : null}
       <SearchOverlay />
+      <GlobalMusicPlayer />
     </div>
   )
 }

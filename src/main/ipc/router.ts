@@ -23,6 +23,10 @@ import {
   listCharactersInputSchema,
   listRelationshipsInputSchema,
   mediaImportInputSchema,
+  musicAddTrackToPlaylistInputSchema,
+  musicDeleteTrackInputSchema,
+  musicImportAudioInputSchema,
+  musicRemoveTrackFromPlaylistInputSchema,
   openVaultInputSchema,
   pickDirectoryInputSchema,
   pickImageInputSchema,
@@ -49,6 +53,7 @@ import {
 } from '../../shared/contracts/inputs'
 import type { ApiResult } from '../../shared/contracts/errors'
 import type { PickImageResult } from '../../shared/contracts/media'
+import type { PickAudioResult } from '../../shared/contracts/music'
 import type { PickDirectoryResult } from '../../shared/contracts/vault'
 import { ServiceError, toFurstarError, validationError } from '../errors'
 import type { BackupService } from '../services/backup/backup-service'
@@ -86,6 +91,13 @@ import {
   reorderQuotes,
   updateQuote
 } from '../services/database/repositories/quotes'
+import {
+  addTrackToPlaylist,
+  deleteTrack,
+  importAudioTrack,
+  listMusicLibrary,
+  removeTrackFromPlaylist
+} from '../services/database/repositories/music'
 import { listRealms } from '../services/database/repositories/realms'
 import {
   createRelationship,
@@ -125,7 +137,12 @@ import {
 } from '../services/database/repositories/timeline'
 import type { MediaPickerGate } from '../services/media/picker-gate'
 import type { MediaService } from '../services/media/media-service'
-import { assertMediaSourceAllowed, assertVaultAccessAllowed } from '../services/vault/paths'
+import type { MusicService } from '../services/music/music-service'
+import {
+  assertAudioSourceAllowed,
+  assertMediaSourceAllowed,
+  assertVaultAccessAllowed
+} from '../services/vault/paths'
 import type { VaultService } from '../services/vault/vault-service'
 
 export interface IpcRouterDependencies {
@@ -133,9 +150,12 @@ export interface IpcRouterDependencies {
   backup: BackupService
   media: MediaService
   picker: MediaPickerGate
+  audioPicker: MediaPickerGate
+  musicService: MusicService
   appInfo: () => AppInfo
   pickDirectory: (input: { mode: 'open' | 'create' }) => Promise<PickDirectoryResult>
   pickImage: (input: { purpose?: 'avatar' | 'artwork' | 'timeline' }) => Promise<PickImageResult>
+  pickAudio: () => Promise<PickAudioResult>
   setFullscreen: (fullscreen: boolean) => { fullscreen: boolean }
   quit: () => void
 }
@@ -206,6 +226,12 @@ export const IMPLEMENTED_CHANNELS = [
   'settings.updateProfile',
   'settings.updateDisplay',
   'settings.updateMusic',
+  'music.list',
+  'music.pickAudio',
+  'music.importAudio',
+  'music.addTrackToPlaylist',
+  'music.removeTrackFromPlaylist',
+  'music.deleteTrack',
   'backup.create',
   'backup.list',
   'backup.restorePreview',
@@ -501,6 +527,44 @@ export class IpcRouter {
         return updateMusicSettings(
           vault.database,
           parseInput(updateMusicSettingsInputSchema, payload)
+        )
+
+      case 'music.list':
+        return listMusicLibrary(vault.database)
+      case 'music.pickAudio': {
+        const picked = await this.dependencies.pickAudio()
+        if (picked.path === null) return { path: null }
+        const source = assertAudioSourceAllowed(picked.path)
+        this.dependencies.audioPicker.allow(source)
+        return { path: source }
+      }
+      case 'music.importAudio': {
+        const input = parseInput(musicImportAudioInputSchema, payload)
+        const sourcePath = this.dependencies.audioPicker.consume(
+          input.sourcePath,
+          '请先通过音乐选择器选择要导入的文件。'
+        )
+        return importAudioTrack(
+          vault.database,
+          { ...input, sourcePath },
+          this.dependencies.musicService
+        )
+      }
+      case 'music.addTrackToPlaylist':
+        return addTrackToPlaylist(
+          vault.database,
+          parseInput(musicAddTrackToPlaylistInputSchema, payload)
+        )
+      case 'music.removeTrackFromPlaylist':
+        return removeTrackFromPlaylist(
+          vault.database,
+          parseInput(musicRemoveTrackFromPlaylistInputSchema, payload)
+        )
+      case 'music.deleteTrack':
+        return deleteTrack(
+          vault.database,
+          parseInput(musicDeleteTrackInputSchema, payload),
+          this.dependencies.musicService
         )
 
       case 'backup.create':

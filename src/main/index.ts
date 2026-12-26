@@ -6,23 +6,30 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { APP_SHELL } from '../shared/contracts/constants'
 import type { NativeModuleCapabilities } from '../shared/contracts/app'
 import icon from '../../resources/icon.png?asset'
-import { pickImageFile, pickVaultDirectory } from './ipc/dialogs'
+import { pickAudioFile, pickImageFile, pickVaultDirectory } from './ipc/dialogs'
 import { ServiceError } from './errors'
 import { registerIpcHandlers } from './ipc/register'
 import { IpcRouter } from './ipc/router'
+import { installApplicationMenu, installEditableContextMenu } from './menu'
 import { contentSecurityPolicy, isRequestAllowed } from './security/network-policy'
 import { buildAppInfo } from './services/app-info'
 import { BackupService } from './services/backup/backup-service'
 import { resolveMediaRequest } from './services/media/media-protocol'
 import { MediaService } from './services/media/media-service'
 import { MediaPickerGate } from './services/media/picker-gate'
+import { buildAudioResponse, resolveAudioRequest } from './services/music/audio-protocol'
+import { MusicService } from './services/music/music-service'
 import { configureVaultAccess } from './services/vault/paths'
 import { VaultService } from './services/vault/vault-service'
 
-/** 必须在 app ready 之前注册，媒体 URL 才能在 CSP 与 fetch 中作为安全来源。 */
+/** 必须在 app ready 之前注册，媒体与音频 URL 才能在 CSP 与 fetch 中作为安全来源。 */
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'furstar-media',
+    privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true }
+  },
+  {
+    scheme: 'furstar-audio',
     privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true }
   }
 ])
@@ -115,6 +122,14 @@ function installMediaProtocol(vault: VaultService): void {
   })
 }
 
+function installAudioProtocol(vault: VaultService): void {
+  protocol.handle('furstar-audio', async (request) => {
+    const resolved = resolveAudioRequest(vault.databaseOrNull, vault.layoutOrNull, request.url)
+    if (!resolved) return notFoundResponse()
+    return buildAudioResponse(resolved, request.headers.get('range'))
+  })
+}
+
 /** 响应头注入 CSP，作为静态 meta 之外的兜底；开发模式保留 Vite HMR。 */
 function installContentSecurityPolicy(packaged: boolean): void {
   const policy = contentSecurityPolicy(packaged)
@@ -174,6 +189,7 @@ function createWindow(): void {
 
   mainWindow.setAspectRatio(APP_SHELL.ASPECT_RATIO)
   hardenContents(mainWindow.webContents)
+  installEditableContextMenu(mainWindow)
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
@@ -231,7 +247,9 @@ if (!hasSingleInstanceLock) {
     const vaultService = new VaultService()
     const backupService = new BackupService(vaultService, { appVersion: app.getVersion() })
     const mediaService = new MediaService(vaultService)
+    const musicService = new MusicService(vaultService)
     const pickerGate = new MediaPickerGate()
+    const audioPickerGate = new MediaPickerGate()
     const runtime = {
       version: app.getVersion(),
       electron: process.versions.electron ?? '',
@@ -245,9 +263,12 @@ if (!hasSingleInstanceLock) {
       backup: backupService,
       media: mediaService,
       picker: pickerGate,
+      audioPicker: audioPickerGate,
+      musicService,
       appInfo: () => buildAppInfo(vaultService, runtime),
       pickDirectory: pickVaultDirectory,
       pickImage: pickImageFile,
+      pickAudio: pickAudioFile,
       setFullscreen: (fullscreen: boolean) => {
         const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
         if (!win) throw new ServiceError('INTERNAL')
@@ -260,8 +281,10 @@ if (!hasSingleInstanceLock) {
     })
     registerIpcHandlers(router)
     installMediaProtocol(vaultService)
+    installAudioProtocol(vaultService)
     app.on('will-quit', () => vaultService.close())
 
+    installApplicationMenu()
     createWindow()
 
     app.on('activate', () => {

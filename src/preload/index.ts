@@ -3,6 +3,7 @@ import type { FurstarApi } from '../shared/contracts/api'
 import { CONTRACT_VERSION } from '../shared/contracts/constants'
 import { ERROR_CODES, ERROR_MESSAGES_ZH, type ApiResult } from '../shared/contracts/errors'
 import type { IpcChannel, IpcRequest, IpcResponse } from '../shared/contracts/ipc'
+import { buildAudioTrackUrl } from '../shared/contracts/music'
 
 async function invoke<K extends IpcChannel>(
   channel: K,
@@ -119,6 +120,15 @@ const api: FurstarApi = {
     updateProfile: (input) => invoke('settings.updateProfile', input),
     updateDisplay: (input) => invoke('settings.updateDisplay', input),
     updateMusic: (input) => invoke('settings.updateMusic', input)
+  },
+  music: {
+    list: () => invoke('music.list'),
+    pickAudio: () => invoke('music.pickAudio'),
+    importAudio: (input) => invoke('music.importAudio', input),
+    addTrackToPlaylist: (input) => invoke('music.addTrackToPlaylist', input),
+    removeTrackFromPlaylist: (input) => invoke('music.removeTrackFromPlaylist', input),
+    deleteTrack: (input) => invoke('music.deleteTrack', input),
+    url: (trackId) => buildAudioTrackUrl(trackId)
   },
   backup: {
     create: (input) => invoke('backup.create', input),

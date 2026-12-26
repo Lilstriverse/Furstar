@@ -207,4 +207,4 @@ export const APP_SHELL = {
 
 export const VAULT_FORMAT_VERSION = 1
 
-export const CONTRACT_VERSION = '1.4.0'
+export const CONTRACT_VERSION = '1.5.0'

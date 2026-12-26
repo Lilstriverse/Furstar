@@ -47,7 +47,18 @@ import type {
   UpdateStoryDocumentInput,
   UpdateTimelineEventInput
 } from './inputs'
+import type { AudioTrackId, PlaylistId } from './ids'
 import type { MediaImportResult, PickImageResult } from './media'
+import type {
+  AddTrackToPlaylistInput,
+  DeleteTrackInput,
+  ImportAudioInput,
+  ImportAudioResult,
+  MusicLibrary,
+  PickAudioResult,
+  PlaylistTrack,
+  RemoveTrackFromPlaylistInput
+} from './music'
 import type { CharacterPlacement } from './placement'
 import type { Place, PlaceNode } from './place'
 import type { Quote } from './quote'
@@ -191,6 +202,19 @@ export interface IpcContract {
   'settings.updateDisplay': { request: UpdateDisplaySettingsInput; response: AppSettings }
   'settings.updateMusic': { request: UpdateMusicSettingsInput; response: AppSettings }
 
+  'music.list': { request: void; response: MusicLibrary }
+  'music.pickAudio': { request: void; response: PickAudioResult }
+  'music.importAudio': { request: ImportAudioInput; response: ImportAudioResult }
+  'music.addTrackToPlaylist': { request: AddTrackToPlaylistInput; response: PlaylistTrack }
+  'music.removeTrackFromPlaylist': {
+    request: RemoveTrackFromPlaylistInput
+    response: { playlistId: PlaylistId; trackId: AudioTrackId }
+  }
+  'music.deleteTrack': {
+    request: DeleteTrackInput
+    response: { trackId: AudioTrackId }
+  }
+
   'backup.create': { request: { kind: BackupKind }; response: BackupRun }
   'backup.list': { request: void; response: BackupRun[] }
   'backup.restorePreview': { request: { backupPath: string }; response: RestorePreview }
@@ -269,6 +293,12 @@ export const IPC_CHANNELS = {
   settingsUpdateProfile: 'settings.updateProfile',
   settingsUpdateDisplay: 'settings.updateDisplay',
   settingsUpdateMusic: 'settings.updateMusic',
+  musicList: 'music.list',
+  musicPickAudio: 'music.pickAudio',
+  musicImportAudio: 'music.importAudio',
+  musicAddTrackToPlaylist: 'music.addTrackToPlaylist',
+  musicRemoveTrackFromPlaylist: 'music.removeTrackFromPlaylist',
+  musicDeleteTrack: 'music.deleteTrack',
   backupCreate: 'backup.create',
   backupList: 'backup.list',
   backupRestorePreview: 'backup.restorePreview',

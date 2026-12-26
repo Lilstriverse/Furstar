@@ -3,6 +3,12 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { INITIAL_SCENE_CODE } from '@shared/contracts'
 import { BrightnessIcon, HomeIcon, MusicIcon, SettingsIcon } from '@renderer/components/icons'
 import { useAppUiStore } from '@renderer/ui/app-ui-store'
+import {
+  findCurrentTrack,
+  findPlaylist,
+  getPlaylistTracks,
+  useMusicStore
+} from '@renderer/features/music/music-store'
 
 type RailPanel = 'music' | 'brightness' | null
 
@@ -27,6 +33,19 @@ export function RightRail({ hidden = false }: RightRailProps): React.JSX.Element
   const setAtlasSceneCode = useAppUiStore((state) => state.setAtlasSceneCode)
   const setViewMode = useAppUiStore((state) => state.setViewMode)
   const pushToast = useAppUiStore((state) => state.pushToast)
+
+  const musicLibrary = useMusicStore((state) => state.library)
+  const currentPlaylistId = useMusicStore((state) => state.currentPlaylistId)
+  const currentTrackId = useMusicStore((state) => state.currentTrackId)
+  const isPlaying = useMusicStore((state) => state.isPlaying)
+  const musicError = useMusicStore((state) => state.error)
+  const togglePlay = useMusicStore((state) => state.togglePlay)
+  const nextTrack = useMusicStore((state) => state.next)
+  const prevTrack = useMusicStore((state) => state.prev)
+  const currentPlaylist = findPlaylist(musicLibrary, currentPlaylistId)
+  const currentTrack = findCurrentTrack(musicLibrary, currentPlaylistId, currentTrackId)
+  const playlistTracks = getPlaylistTracks(musicLibrary, currentPlaylistId)
+  const hasTracks = playlistTracks.length > 0
 
   const togglePanel = (next: Exclude<RailPanel, null>): void => {
     setPanel((current) => (current === next ? null : next))
@@ -86,29 +105,83 @@ export function RightRail({ hidden = false }: RightRailProps): React.JSX.Element
       </NavLink>
 
       {panel === 'music' ? (
-        <div className="rail-popover" role="dialog" aria-label="音乐">
+        <div className="rail-popover rail-popover--music" role="dialog" aria-label="音乐">
           <p className="rail-popover__title">音乐</p>
-          <div className="settings-row">
-            <span className="settings-row__label">状态</span>
-            <span className="settings-row__value">{musicMuted ? '静音' : '待播放'}</span>
+          <div className="music-mini">
+            <p className="music-mini__playlist">{currentPlaylist?.name ?? '未选择歌单'}</p>
+            <p className="music-mini__track">
+              {currentTrack ? currentTrack.title : '当前歌单暂无曲目，请到设置页导入本地音乐。'}
+            </p>
+
+            <div className="music-mini__controls">
+              <button
+                type="button"
+                className="icon-button music-mini__control"
+                onClick={prevTrack}
+                disabled={!hasTracks}
+                aria-label="上一首"
+                title="上一首"
+              >
+                ⏮
+              </button>
+              <button
+                type="button"
+                className="icon-button music-mini__control music-mini__control--primary"
+                onClick={togglePlay}
+                disabled={!currentTrack}
+                aria-label={isPlaying ? '暂停' : '播放'}
+                title={isPlaying ? '暂停' : '播放'}
+              >
+                {isPlaying ? '⏸' : '▶'}
+              </button>
+              <button
+                type="button"
+                className="icon-button music-mini__control"
+                onClick={nextTrack}
+                disabled={!hasTracks}
+                aria-label="下一首"
+                title="下一首"
+              >
+                ⏭
+              </button>
+            </div>
+
+            <label className="field">
+              <span className="field__label">音量 {musicVolume}</span>
+              <input
+                className="slider"
+                type="range"
+                min={0}
+                max={100}
+                value={musicVolume}
+                onChange={(event) => setMusicVolume(Number(event.target.value))}
+                aria-label="音乐音量"
+              />
+            </label>
+
+            {musicError ? <p className="rail-popover__note">{musicError}</p> : null}
+
+            <div className="music-mini__actions">
+              <button
+                type="button"
+                className="btn btn--sm"
+                onClick={toggleMusicMuted}
+                aria-pressed={musicMuted}
+              >
+                {musicMuted ? '取消静音' : '静音'}
+              </button>
+              <button
+                type="button"
+                className="btn btn--sm btn--primary"
+                onClick={() => {
+                  setPanel(null)
+                  navigate('/settings')
+                }}
+              >
+                管理音乐
+              </button>
+            </div>
           </div>
-          <label className="field">
-            <span className="field__label">音量 {musicVolume}</span>
-            <input
-              className="slider"
-              type="range"
-              min={0}
-              max={100}
-              value={musicVolume}
-              onChange={(event) => setMusicVolume(Number(event.target.value))}
-            />
-          </label>
-          <div className="rail-popover__actions">
-            <button type="button" className="btn btn--sm" onClick={toggleMusicMuted}>
-              {musicMuted ? '取消静音' : '静音'}
-            </button>
-          </div>
-          <p className="rail-popover__note">音乐模块后续接入；本次只保留音量与状态控件。</p>
         </div>
       ) : null}
 
